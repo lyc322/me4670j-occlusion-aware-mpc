@@ -40,24 +40,26 @@ code/
 
 ## 2. Setup
 
-The project venv is already prepared (`code/.venv`, Python 3.11 + CasADi/IPOPT).
-
-```powershell
-cd "final project\code"
-.venv\Scripts\python.exe -m pip install -r legacy_phase1\requirements.txt   # if rebuilding
-```
-
-If you need to recreate it:
+Python 3.11 is assumed. From the repository root (this folder):
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python.exe -m pip install casadi numpy scipy matplotlib pyyaml scikit-learn
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
+
+`requirements.txt` pins what the final project uses (CasADi 3.8.2 + IPOPT, NumPy, SciPy,
+Matplotlib, PyYAML, scikit-learn). `legacy_phase1/` keeps its own copy of the original
+Phase-1 starter requirements. Everything runs on CPU and headless; no ffmpeg is needed.
+
+What to read first:
+
+* `REPORT_zh.md` - the full Chinese report (models, decisions, results, limitations);
+* `PROJECT_SUMMARY_FOR_REVIEW.md` - a self-contained summary written for an external reviewer;
+* `results/README.md` - what each artefact is and how to regenerate it.
 
 ## 3. Quick start
 
 ```powershell
-cd "final project\code"
 
 # list the scenarios and methods
 .venv\Scripts\python.exe main.py --list
