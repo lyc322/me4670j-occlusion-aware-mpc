@@ -10,11 +10,17 @@ results/benchmark.json
 *.log
 
 # scratch
-_*.py
-_t*.py
+# NOTE: never use a bare `_*.py` pattern here - it would also hide every
+# package's __init__.py and turn the packages into namespace packages.
+/scratch_*.py
+/_t[0-9]*.py
 
 # editors / OS
 .idea/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# CI log scratch
+results/_ci/
+
