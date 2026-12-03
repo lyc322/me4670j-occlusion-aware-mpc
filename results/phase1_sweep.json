@@ -1,0 +1,80 @@
+[
+ {
+  "N": 10,
+  "success": true,
+  "status": "docked",
+  "time": 18.19999999999999,
+  "path_length": 9.48415319689781,
+  "final_pos_err": 0.0399644934368934,
+  "final_head_err_deg": 0.38485208033577134,
+  "solve_ms_mean": 11.20668415252445,
+  "solve_ms_p95": 13.467490009497851,
+  "solve_ms_max": 79.46420001098886,
+  "mpc_failures": 0
+ },
+ {
+  "N": 15,
+  "success": true,
+  "status": "docked",
+  "time": 17.999999999999986,
+  "path_length": 9.47109633313979,
+  "final_pos_err": 0.03780716200663904,
+  "final_head_err_deg": 1.5368294457706657,
+  "solve_ms_mean": 14.43016629547745,
+  "solve_ms_p95": 16.63509994978085,
+  "solve_ms_max": 87.53580000484362,
+  "mpc_failures": 0
+ },
+ {
+  "N": 20,
+  "success": true,
+  "status": "docked",
+  "time": 17.899999999999984,
+  "path_length": 9.46312864780459,
+  "final_pos_err": 0.040121146685716536,
+  "final_head_err_deg": 2.596020924351436,
+  "solve_ms_mean": 18.037209442829607,
+  "solve_ms_p95": 20.328780007548627,
+  "solve_ms_max": 116.22930003795773,
+  "mpc_failures": 0
+ },
+ {
+  "N": 25,
+  "success": true,
+  "status": "docked",
+  "time": 17.899999999999984,
+  "path_length": 9.462776730092394,
+  "final_pos_err": 0.03711344602563841,
+  "final_head_err_deg": 3.259110508298765,
+  "solve_ms_mean": 21.779215001475272,
+  "solve_ms_p95": 24.85608001297805,
+  "solve_ms_max": 144.52650002203882,
+  "mpc_failures": 0
+ },
+ {
+  "N": 30,
+  "success": true,
+  "status": "docked",
+  "time": 17.799999999999983,
+  "path_length": 9.45379339270256,
+  "final_pos_err": 0.043867297338431914,
+  "final_head_err_deg": 3.894576254056482,
+  "solve_ms_mean": 29.27747597708497,
+  "solve_ms_p95": 44.08611998078412,
+  "solve_ms_max": 171.99479998089373,
+  "mpc_failures": 0
+ },
+ {
+  "N": 40,
+  "success": true,
+  "status": "docked",
+  "time": 17.799999999999983,
+  "path_length": 9.454535061664075,
+  "final_pos_err": 0.04093602011348208,
+  "final_head_err_deg": 4.301753390740064,
+  "solve_ms_mean": 35.80496647862155,
+  "solve_ms_p95": 54.676439985632875,
+  "solve_ms_max": 231.20209999615327,
+  "mpc_failures": 0
+ }
+]

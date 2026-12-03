@@ -1,0 +1,18 @@
+# 10 m x 8 m indoor map from the ME4670J development guide (section 03 / Phase 2).
+# Every rectangle is [xmin, ymin, xmax, ymax]. The same geometry feeds the grid map,
+# the ray caster, the MPC static constraints and the Webots scene.
+width: 10.0
+height: 8.0
+
+# Vertical partition walls: the robot must pass *below* wall_1 and *above* wall_2,
+# which produces two blind corners (behind the two wall tips).
+walls:
+  - [3.9, 3.2, 4.3, 8.0]   # wall_1: upper half, leaves a corridor at y < 3.2
+  - [6.8, 0.0, 7.2, 4.2]   # wall_2: lower half, leaves a corridor at y > 4.2
+
+# Furniture block, far from the nominal route; mainly a LiDAR clutter object.
+furniture:
+  - [0.7, 6.0, 2.7, 7.2]
+
+dock: [8.5, 5.5, 0.0]      # charging-dock pose [x, y, theta]
+start: [0.5, 0.5, 0.0]     # default start pose

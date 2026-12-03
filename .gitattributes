@@ -1,0 +1,12 @@
+# keep text files normalised, but never rewrite the binary artefacts
+* text=auto
+*.py   text eol=lf
+*.md   text eol=lf
+*.yaml text eol=lf
+*.yml  text eol=lf
+*.csv  text eol=lf
+*.json text eol=lf
+*.png  binary
+*.gif  binary
+*.npz  binary
+*.wbt  text eol=lf

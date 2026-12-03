@@ -1,0 +1,25 @@
+# The three compared controllers (guide: A reactive, B predictive, C occlusion-aware).
+# Everything except these switches is shared: map, planner, sensor model, docking test.
+A:
+  name: Reactive MPC
+  use_velocity: false        # obstacles frozen at the current observed position
+  coast_frames: 0            # a target that is no longer detected is dropped at once
+  occlusion: false           # no occlusion reasoning
+  speed_envelope: false
+  risk_clearance: false
+
+B:
+  name: Predictive MPC
+  use_velocity: true         # constant-velocity prediction from the Kalman filter
+  coast_frames: 6            # 0.6 s of coasting through brief occlusions
+  occlusion: false
+  speed_envelope: false
+  risk_clearance: false
+
+C:
+  name: Occlusion-Aware MPC
+  use_velocity: true
+  coast_frames: 8
+  occlusion: true
+  speed_envelope: true       # occlusion-distance speed cap (braking-distance inversion)
+  risk_clearance: true       # soft clearance from the hidden-target reachable set

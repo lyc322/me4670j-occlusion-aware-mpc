@@ -1,0 +1,8 @@
+# ME4670J final project dependencies (Python 3.11).
+# The Phase-1 starter keeps its own copy in legacy_phase1/requirements.txt.
+casadi==3.8.2
+numpy>=1.26
+scipy>=1.11
+matplotlib>=3.8
+PyYAML>=6.0
+scikit-learn>=1.3

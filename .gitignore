@@ -1,0 +1,20 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# generated / large artefacts
+results/benchmark.json
+*.log
+
+# scratch
+_*.py
+_t*.py
+
+# editors / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

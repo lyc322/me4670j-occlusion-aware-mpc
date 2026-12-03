@@ -1,0 +1,18 @@
+# Differential-drive robot + acceptance/reaction parameters.
+# Units: m, s, rad, m/s, rad/s, m/s^2
+dt: 0.1              # control / simulation period (s)
+v_max: 0.60          # forward speed limit (m/s)
+v_min: -0.25         # reverse speed limit used by the starter (m/s)
+w_max: 1.50          # yaw-rate limit (rad/s)
+a_brake: 0.50        # assumed emergency braking deceleration (m/s^2)
+tau_delay: 0.30      # equivalent perception + computation + actuation delay (s)
+robot_radius: 0.17   # circumscribed radius of the chassis (m)
+target_radius: 0.25  # nominal dynamic obstacle radius known to the controller (m)
+
+docking:
+  pre_dock_distance: 0.55   # A* plans to this distance behind the dock pose (m)
+  pos_tol: 0.05             # final position error acceptance (m)
+  heading_tol_deg: 5.0      # final heading error acceptance (deg)
+  speed_tol: 0.05           # |v| acceptance at the dock (m/s)
+  yaw_rate_tol: 0.10        # |w| acceptance at the dock (rad/s)
+  max_steps: 900            # episode time-out (90 s at dt = 0.1 s)

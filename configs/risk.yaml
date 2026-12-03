@@ -1,0 +1,22 @@
+# Occlusion-aware risk model (Phase 5).
+# The speed envelope uses the guide's simplified braking-distance inversion
+#   d_stop = v*tau + v^2/(2a)  <=  d
+#   v_max  = sqrt(a^2 tau^2 + 2 a d) - a tau
+# extended with a hidden-target closing term (kappa * v_hidden * (tau + v/a)).
+v_hidden: 0.50          # assumed upper bound on a hidden target's speed (m/s)
+closing_fraction: 0.50  # kappa: fraction of v_hidden assumed to approach us
+safety_gap: 0.10        # margin removed from the available distance (m)
+clearance_target: 0.45  # desired clearance from shadow space for the soft risk term (m)
+shadow_horizon: 2.0     # s, horizon used for the hidden-target reachable set
+reach_steps: 5          # sampled reachable-set times inside the horizon
+min_vcap: 0.05          # do not fully stall the robot (m/s); 0 would deadlock the NLP
+hold_margin: 0.80       # m, hold this far OUTSIDE the blind zone so that the
+                        # emergence point is visible from the stopping position
+hold_speed: 0.12        # envelope value that counts as "stopped outside the blind zone"
+commit_window: 1.8      # s, peek-and-go window: once stopped and nothing is tracked,
+                        # cross the blind zone briskly instead of creeping through it
+block_radius: 1.2       # m, never commit while an observed target is this close
+block_timeout: 3.0      # s, if a patrolling target starves the robot for longer than
+                        # this, cross anyway (the observed-target constraints still apply)
+
+

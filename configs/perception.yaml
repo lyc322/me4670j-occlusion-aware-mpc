@@ -1,0 +1,24 @@
+# LiDAR model (guide section 04) + tracker + occlusion bookkeeping (section 05).
+lidar:
+  n_rays: 180          # 360 deg / 180 rays = 2 deg per ray
+  max_range: 3.0       # m
+  noise_std: 0.01      # m, Gaussian range noise
+  static_filter_tol: 0.09   # |hit - static map| below this is treated as wall/furniture
+
+tracker:
+  cluster_eps: 0.16    # DBSCAN neighbourhood (m)
+  cluster_min_points: 3
+  gate: 0.60           # association gate on the KF prediction (m)
+  confirm_hits: 2      # detections before a track is reported to the controller
+  # Kalman filter for z = [px, py, vx, vy]
+  q_pos: 0.02          # process noise on position (m^2)
+  q_vel: 0.50          # process noise on velocity ((m/s)^2)
+  r_meas: 0.040        # measurement std of the circle-fit centre (m)
+  coast_A: 0           # method A: drop a track as soon as it is not detected
+  coast_B: 6           # method B/C: keep predicting for 0.6 s after it disappears
+
+occlusion:
+  resolution: 0.08     # m, local occupancy grid for visible/occluded bookkeeping
+  ray_step_deg: 0.35   # angular sampling of the visibility sweep
+  # A cell is "shadow" (potentially hiding a target) if it is free, not seen by the
+  # current visibility sweep, or farther than the LiDAR range.

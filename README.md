@@ -1,0 +1,146 @@
+# ME4670J Final Project — Occlusion-Aware MPC Docking
+
+An occlusion-aware model-predictive controller for a differential-drive robot that has to
+dock at a charging station in a 10 m x 8 m indoor map that contains unknown, moving
+obstacles — some of which are *hidden* behind walls until the last moment.
+
+Three controllers are implemented and compared on the same simulator, map, sensor model
+and docking test:
+
+| method | obstacle memory | velocity | occlusion reasoning |
+|---|---|---|---|
+| **A** reactive | current LiDAR frame only | frozen at the last observation | none |
+| **B** predictive | 0.6–0.8 s of coasting | Kalman-filter constant velocity | none |
+| **C** occlusion-aware | 0.6–0.8 s of coasting | Kalman-filter constant velocity | blind-corner speed envelope + clearance potential |
+
+Method **C** is the contribution: on top of B it (i) computes a visibility map of the
+known static map, (ii) turns the occluded free space into a hidden-target reachable set,
+(iii) caps the speed so that the robot can always stop before a hidden target could
+reach its predicted path (the guide's braking law, applied per prediction step) and
+(iv) adds a soft clearance potential that pushes the predicted path towards the visible
+side of a blind corner.
+
+---
+
+## 1. Layout
+
+```
+code/
+  configs/            YAML parameters (robot, map, mpc, perception, risk, methods)
+  simulation/         world geometry, ray casting, LiDAR, targets, robot, closed loop
+  planning/           A* global planner, MPC (CasADi/IPOPT), docking, risk model
+  perception/         Kalman filter, tracker (DBSCAN + Hungarian), occlusion analysis
+  experiments/        scenarios, benchmark, metrics, figures, GIF, phase-1 sweep
+  tests/              unit + integration tests (unittest)
+  legacy_phase1/      the untouched Phase-1 starter (original main.py/mpc.py/robot.py)
+  main.py             single entry point (single run, matrix, Phase-1 acceptance)
+  results/            generated figures, benchmark JSON/CSV
+  webots/             optional 3D extension (scene generator + controller)
+```
+
+## 2. Setup
+
+The project venv is already prepared (`code/.venv`, Python 3.11 + CasADi/IPOPT).
+
+```powershell
+cd "final project\code"
+.venv\Scripts\python.exe -m pip install -r legacy_phase1\requirements.txt   # if rebuilding
+```
+
+If you need to recreate it:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install casadi numpy scipy matplotlib pyyaml scikit-learn
+```
+
+## 3. Quick start
+
+```powershell
+cd "final project\code"
+
+# list the scenarios and methods
+.venv\Scripts\python.exe main.py --list
+
+# one run, method C, L-corner blind-corner scene
+.venv\Scripts\python.exe main.py --scenario corner --method C
+
+# the Phase-1 acceptance numbers of the guide (5 cm / 5 deg / 0.05 / 0.1)
+.venv\Scripts\python.exe main.py --phase1
+
+# A/B/C on every scenario, one encounter phase
+.venv\Scripts\python.exe main.py --matrix
+
+# full benchmark (methods x scenarios x encounter phases) + figures
+.venv\Scripts\python.exe -m experiments.benchmark --phases 0 2 4 6
+.venv\Scripts\python.exe -m experiments.plot_results
+.venv\Scripts\python.exe -m experiments.plot_results --occlusion
+
+# horizon sweep of Phase 1
+.venv\Scripts\python.exe -m experiments.phase1_sweep
+
+# animated GIF of one run
+.venv\Scripts\python.exe main.py --scenario corner --method C --gif results/corner_C.gif
+
+# unit and integration tests
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+```
+
+Everything runs on CPU, headless, without ffmpeg (animations use the matplotlib
+`PillowWriter`).
+
+## 4. Where the guide's requirements are implemented
+
+| guide requirement | where |
+|---|---|
+| 10 x 8 m map, two walls, furniture, dock | `configs/map.yaml`, `simulation/world.py` |
+| differential-drive model, `dt = 0.1 s` | `simulation/robot.py` |
+| CasADi/IPOPT MPC, horizon `N`, warm start, latency logging | `planning/mpc.py` |
+| acceptance: 5 cm / 5 deg / 0.05 m/s / 0.1 rad/s | `planning/docking.py` |
+| static map + A* + inflation + shortcut | `planning/global_planner.py` |
+| LiDAR 360 deg / 3 m / 180 rays / 10 Hz / 1 cm noise | `simulation/lidar.py`, `simulation/raycast.py` |
+| DBSCAN clustering, circle fit, KF tracking, Hungarian association | `perception/tracker.py`, `perception/kalman_filter.py` |
+| method A / B / C switch | `configs/methods.yaml`, `simulation/simulator.py` |
+| human-like target motion (per-segment speed, accel, pause, sway) | `simulation/dynamic_obstacle.py` |
+| visible / shadow / frontier / reachable set | `perception/occlusion.py` |
+| braking law `v_max = sqrt(a^2 tau^2 + 2 a d) - a tau` | `planning/risk_model.py` |
+| metrics: success, collision, time, path length, pose error, latency | `experiments/metrics.py` |
+| >= 2 blind-corner scenes, no presupposition that C wins | `experiments/scenarios.py` |
+| optional Webots extension | `webots/` |
+
+## 5. Results at a glance
+
+Full benchmark: 9 scenarios x 3 methods x 4 encounter phases (90 runs), see
+`REPORT_zh.md` for the analysis and `results/benchmark.csv` for every number.
+
+| method | success (dynamic scenes) | collisions | mean time | collision speed |
+|---|---|---|---|---|
+| A reactive | 85.7 % | 4 | 20.1 s | 0.50–0.60 m/s (dodges into the target) |
+| B predictive | **92.9 %** | 2 | 20.6 s | 0.60 / 0.12 m/s |
+| C occlusion-aware | **92.9 %** | 2 | 26.9 s | **0.05–0.10 m/s (target walked into a stopped robot)** |
+
+Targets are *not* ideal constant-velocity walkers: each one has per-segment speeds, a
+trapezoidal acceleration profile, pauses at waypoints and a lateral sway, so the
+constant-velocity prediction used by B is genuinely wrong part of the time.
+
+Take-aways:
+
+* freezing the obstacle position (A) makes the robot dodge *where the target was*:
+  all 4 of its collisions happen at 0.5-0.6 m/s;
+* with constant-velocity targets B was already at 96.4 %; with accelerating/pausing
+  targets it drops to 92.9 % and only 2/4 in the tightest L-corner scene;
+* the occlusion layer (C) is the only method that passes `corner_fast` 4/4, with a
+  0.64 m clearance instead of 0.08 m, for ~1.3x completion time. Its two collisions
+  both happen while the robot is stopped and the non-cooperative target walks into it.
+
+Demo animation of method C in the L-corner scene: `results/corner_C.gif`.
+
+## 6. Notes / limitations
+
+* Collision constraints in the NLP are **soft** (slack + linear/quadratic penalty) so a
+  solve never becomes infeasible; the caller still receives the solver status and can
+  fall back to braking (`simulation/simulator.py`).
+* The static map is known, the dynamic obstacles are not: everything the controller
+  knows about them comes from the LiDAR, the tracker and the occlusion analysis.
+* The occlusion layer assumes a hidden target's speed is at most `risk.v_hidden`; it is
+  a safety *heuristic*, not a guarantee. See `REPORT_zh.md` for the discussion.
