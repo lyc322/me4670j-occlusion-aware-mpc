@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ME4670J 期末项目报告：遮挡感知的移动机器人自主对接（Occlusion-Aware MPC Docking）</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<style>
+:root { --fg:#1f2328; --muted:#59636e; --line:#d1d9e0; --bg:#ffffff; --soft:#f6f8fa; --accent:#0969da; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--fg);
+  font: 16px/1.75 -apple-system, "Segoe UI", "Noto Sans SC", "PingFang SC",
+        "Microsoft YaHei", Helvetica, Arial, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 32px 20px 96px; }
+h1, h2, h3, h4 { line-height:1.3; margin:1.6em 0 .6em; font-weight:600; }
+h1 { font-size:1.9em; border-bottom:1px solid var(--line); padding-bottom:.3em; }
+h2 { font-size:1.45em; border-bottom:1px solid var(--line); padding-bottom:.25em; margin-top:2.2em; }
+h3 { font-size:1.15em; }
+p, li { color:var(--fg); }
+a { color:var(--accent); text-decoration:none; }
+a:hover { text-decoration:underline; }
+hr { border:0; border-top:1px solid var(--line); margin:2.4em 0; }
+blockquote { margin:1.2em 0; padding:.2em 1em; color:var(--muted);
+  border-left:4px solid var(--line); background:var(--soft); border-radius:0 6px 6px 0; }
+code { font-family: ui-monospace, SFMono-Regular, "Cascadia Code", Consolas, monospace;
+  font-size:.9em; background:var(--soft); padding:.15em .35em; border-radius:4px; }
+pre { background:var(--soft); padding:14px 16px; border-radius:8px; overflow:auto;
+  border:1px solid var(--line); font-size:.88em; line-height:1.5; }
+pre code { background:none; padding:0; }
+table { border-collapse:collapse; width:100%; margin:1.2em 0; font-size:.94em; display:block;
+  overflow-x:auto; }
+th, td { border:1px solid var(--line); padding:7px 11px; text-align:left; vertical-align:top; }
+th { background:var(--soft); font-weight:600; white-space:nowrap; }
+tr:nth-child(even) td { background:#fcfcfd; }
+img { max-width:100%; height:auto; border:1px solid var(--line); border-radius:8px;
+  margin:1em 0; background:#fff; }
+#TOC { background:var(--soft); border:1px solid var(--line); border-radius:8px;
+  padding:14px 20px; margin:1.6em 0; font-size:.95em; }
+#TOC ul { margin:.2em 0 .2em 1em; padding:0; }
+#TOC > ul > li > ul > li > ul { display:none; }
+#TOC::before { content:"目录"; display:block; font-weight:600; margin-bottom:.3em; }
+footer { margin-top:4em; padding-top:1.2em; border-top:1px solid var(--line);
+  color:var(--muted); font-size:.9em; }
+</style>
+</head>
+<body>
+<main>
+<h1 id="me4670j-occlusion-aware-mpc-docking">ME4670J 期末项目报告：遮挡感知的移动机器人自主对接（Occlusion-Aware MPC Docking）</h1>
+<div class="toc">
+<ul>
+<li><a href="#0">0. 摘要</a></li>
+<li><a href="#1">1. 问题与目标</a><ul>
+<li><a href="#11">1.1 任务</a></li>
+<li><a href="#12">1.2 为什么遮挡是难点</a></li>
+<li><a href="#13">1.3 项目目标</a></li>
+</ul>
+</li>
+<li><a href="#2">2. 系统总体结构</a><ul>
+<li><a href="#21">2.1 模块与数据流</a></li>
+<li><a href="#22">2.2 三种方法共享的部分（保证对比公平）</a></li>
+<li><a href="#23">2.3 参数集中管理</a></li>
+</ul>
+</li>
+<li><a href="#3-phase-1-mpc">3. Phase 1：基础 MPC 与求解器验证</a><ul>
+<li><a href="#31">3.1 预测模型</a></li>
+<li><a href="#32">3.2 代价函数</a></li>
+<li><a href="#33">3.3 约束与松弛</a></li>
+<li><a href="#34">3.4 求解器设置</a></li>
+<li><a href="#35-phase-1">3.5 Phase-1 验收结果</a></li>
+<li><a href="#36-n">3.6 求解时延随时域 N 的变化</a></li>
+</ul>
+</li>
+<li><a href="#4-phase-2">4. Phase 2：静态地图与全局路径</a><ul>
+<li><a href="#41-a">4.1 栅格化与 A*</a></li>
+<li><a href="#42">4.2 捷径化与重采样</a></li>
+<li><a href="#43">4.3 弧长参数化参考</a></li>
+<li><a href="#44">4.4 该地图的一个特殊性（设计决策）</a></li>
+</ul>
+</li>
+<li><a href="#5-phase-3-mpc-a">5. Phase 3：感知与反应式 MPC（方法 A）</a><ul>
+<li><a href="#51-lidar">5.1 LiDAR 模型</a></li>
+<li><a href="#52-bug">5.2 静态回波剔除（含一个真实 bug 的修复）</a></li>
+<li><a href="#53">5.3 聚类与圆心拟合</a></li>
+<li><a href="#54-kalman">5.4 跟踪：Kalman + 匈牙利关联 + 冷却</a></li>
+<li><a href="#55-a-mpc">5.5 方法 A 的 MPC 适配</a></li>
+</ul>
+</li>
+<li><a href="#6-phase-4-mpc-b">6. Phase 4：预测式 MPC（方法 B）</a></li>
+<li><a href="#7-phase-5-c">7. Phase 5：遮挡感知（方法 C）</a><ul>
+<li><a href="#71">7.1 可见 / 遮挡 / 前沿 / 可达集</a></li>
+<li><a href="#72">7.2 速度包络（制动力反解）</a></li>
+<li><a href="#73">7.3 间隙势场</a></li>
+<li><a href="#74">7.4 一个关键设计决策：为什么不用"可达集硬约束"</a></li>
+<li><a href="#75">7.5 信息集对比</a></li>
+</ul>
+</li>
+<li><a href="#8-phase-6">8. Phase 6：实验设计与结果</a><ul>
+<li><a href="#81">8.1 场景</a></li>
+<li><a href="#81b">8.1b 目标的运动模型（为什么不只是"匀速直线"）</a></li>
+<li><a href="#82">8.2 相位蒙特卡洛</a></li>
+<li><a href="#83">8.3 指标</a></li>
+<li><a href="#84">8.4 结果总表</a></li>
+<li><a href="#85">8.5 结果分析</a></li>
+</ul>
+</li>
+<li><a href="#9">9. 讨论与局限</a></li>
+<li><a href="#10">10. 团队分工与四周计划（指南要求）</a></li>
+<li><a href="#11_1">11. 复现步骤</a></li>
+<li><a href="#12_1">12. 附录：主要参数</a></li>
+</ul>
+</div>
+<blockquote>
+<p>代码：<code>final project/code/</code>　运行环境：Python 3.11 + CasADi 3.8 / IPOPT 3.14（CPU，无 GPU）
+一键复现见 <code>README.md</code>；本文所有数字均可由 <code>python -m experiments.benchmark</code> 重新生成。</p>
+</blockquote>
+<hr />
+<h2 id="0">0. 摘要</h2>
+<p>本项目在 10 m × 8 m 的室内地图中实现了一台差速移动机器人从起点自主行驶并精确对接充电桩的完整系统，
+并重点研究<strong>遮挡（occlusion）</strong>带来的安全问题：走廊拐角、墙端之后的动态目标在被看见之前完全不可观测，
+传统的"看到再躲"的反应式控制来不及制动。</p>
+<p>我们实现了三种只差"信息使用方式"的控制器，它们共享同一套地图、传感器、跟踪器、全局路径与对接判定：</p>
+<ul>
+<li><strong>方法 A（反应式）</strong>：只用当前帧观测，把动态目标当作"冻结"的静态点；</li>
+<li><strong>方法 B（预测式）</strong>：Kalman 滤波估计速度，按匀速外推 0.6–0.8 s，并允许短暂丢失后的滑行（coasting）；</li>
+<li><strong>方法 C（遮挡感知，贡献点）</strong>：在 B 之上增加基于已知静态地图的可见性分析（可见 / 遮挡 / 出现前沿 /
+  隐藏目标可达集），用制动力反解得到<strong>逐预测步的速度包络</strong>，并叠加一个把预测轨迹推离盲区的间隙势场。</li>
+</ul>
+<p>实验采用"场景 × 方法 × 出现相位"的蒙特卡洛设计（隐藏目标的出现时刻对机器人是不可知的，因此必须对
+相位取期望）；动态目标不是理想的匀速直线，而是带分段速度、加减速、拐点停顿与横向摆动的"行人式"运动。
+结果表明：A 的 4 次碰撞全部发生在 0.5–0.6 m/s（"躲向目标过去的位置"，主动撞上去）；恒定速度目标下
+B 已足够好，但换成会加减速/停顿的目标后从 96.4 % 退化到 92.9 %，在最紧的 L 型盲角场景（<code>corner_fast</code>）
+只有 2/4；C 在该场景 <strong>4/4</strong> 通过且最小间隙 0.64 m（B 为 0.08 m），代价是完成时间增加约 1.3 倍。
+C 的失败模式很集中：两次碰撞都发生在机器人已经停住、目标主动撞上来的时刻（碰撞速度 0.05–0.10 m/s）。
+因此本文的结论是：<strong>遮挡感知不是预测的替代品，而是预测失效时的兜底</strong>——它买的是裕度，不是无条件的安全。</p>
+<hr />
+<h2 id="1">1. 问题与目标</h2>
+<h3 id="11">1.1 任务</h3>
+<table>
+<thead>
+<tr>
+<th>项目</th>
+<th>数值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>地图</td>
+<td>10 m × 8 m，两个竖向隔墙 + 一个家具块</td>
+</tr>
+<tr>
+<td>起点 / 充电桩</td>
+<td>(0.5, 0.5, 0°) / (8.5, 5.5, 0°)</td>
+</tr>
+<tr>
+<td>机器人</td>
+<td>差速、半径 0.17 m、v ≤ 0.6 m/s、ω ≤ 1.5 rad/s</td>
+</tr>
+<tr>
+<td>传感器</td>
+<td>2D LiDAR，360°、3 m、180 线、10 Hz、σ = 1 cm</td>
+</tr>
+<tr>
+<td>控制周期</td>
+<td>0.1 s（10 Hz），预测时域 N = 20（2 s）</td>
+</tr>
+<tr>
+<td>对接验收</td>
+<td>位置 &lt; 5 cm、航向 &lt; 5°、|v| &lt; 0.05 m/s、|ω| &lt; 0.1 rad/s</td>
+</tr>
+</tbody>
+</table>
+<h3 id="12">1.2 为什么遮挡是难点</h3>
+<p>LiDAR 只返回<strong>第一次</strong>命中的距离，因此墙后的目标在物理上不可能被观测到。一个隐藏目标可能在机器人
+到达拐角前 1 s 才出现，而此时以 0.6 m/s 行驶的机器人需要</p>
+<p>$$
+d_{\text{stop}}(v)=v\tau+\frac{v^2}{2a}\Big|_{v=0.6,\ \tau=0.3,\ a=0.5}=0.18+0.36=0.54\ \text{m}
+$$</p>
+<p>才能停住，加上目标本身的接近速度，碰撞几乎不可避免。<strong>"未知 ≠ 无障碍，也 ≠ 敌人"</strong> 是本项目的核心
+出发点：遮挡区域既不能当作安全区域直接高速通过，也不能当作实体障碍物而无解地绕行。</p>
+<h3 id="13">1.3 项目目标</h3>
+<ol>
+<li>完成指南要求的 Phase 0–6：求解器验证、基础 MPC、静态地图与 A*、LiDAR 感知与反应式 MPC、
+   Kalman 预测式 MPC、遮挡风险与遮挡感知 MPC、实验与报告；</li>
+<li>三种方法在<strong>同一场景、同一随机种子、同一目标时序</strong>下对比，指标包含碰撞率、对接成功率、完成时间、
+   路径长度、终位姿误差、求解时延与求解失败次数；</li>
+<li>方法 C 至少在<strong>两个不同的盲角场景</strong>中评估，且不预设 C 一定更好；</li>
+<li>提供可复现的代码、单元测试和可选的三维（Webots）扩展。</li>
+</ol>
+<hr />
+<h2 id="2">2. 系统总体结构</h2>
+<h3 id="21">2.1 模块与数据流</h3>
+<pre><code>                     ┌────────────── 已知静态地图 (configs/map.yaml) ──────────────┐
+                     │                                                             │
+起点/充电桩 ──► A* 栅格规划 ──► 捷径 + 重采样 ──► 弧长参考轨迹 PathReference        │
+                     │                                                             │
+  ┌──── 10 Hz 闭环 ───┴───────────────────────────────────────────────────────┐    │
+  │                                                                           │    │
+  │  真值世界 World ──► LiDAR 模型 ──► 静态回波剔除 ──► DBSCAN ──► 圆拟合       │    │
+  │      (墙/家具/动态目标)                │                    │               │    │
+  │                                       │                    ▼               │    │
+  │                                       │            Kalman + 匈牙利关联      │    │
+  │                                       │                    │               │    │
+  │                                       ▼                    ▼               │    │
+  │                          可见性/遮挡/前沿/可达集 ──►  预测障碍物轨迹          │    │
+  │                                       │                    │               │    │
+  │                                       ▼                    ▼               │    │
+  │                              速度包络 + 间隙势场 ──►  CasADi/IPOPT MPC       │    │
+  │                                                             │               │    │
+  │                                                             ▼               │    │
+  │                                          差速运动学积分 ──► 对接判定         │    │
+  └───────────────────────────────────────────────────────────────────────────┘    │
+                     │                                                             │
+                     └────────────── 指标记录 / JSON / 图 / GIF ◄──────────────────┘
+</code></pre>
+<h3 id="22">2.2 三种方法共享的部分（保证对比公平）</h3>
+<table>
+<thead>
+<tr>
+<th>共享项</th>
+<th>实现</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>静态地图</td>
+<td><code>simulation/world.py</code>，与规划、MPC、可见性分析完全同源</td>
+</tr>
+<tr>
+<td>全局路径</td>
+<td><code>planning/global_planner.py</code>（A* + 捷径 + 弧长参数化）</td>
+</tr>
+<tr>
+<td>传感器</td>
+<td><code>simulation/lidar.py</code>（射线求交 + 噪声 + 静态回波剔除）</td>
+</tr>
+<tr>
+<td>跟踪器</td>
+<td><code>perception/tracker.py</code>（同一套 DBSCAN/Hungarian/KF 参数）</td>
+</tr>
+<tr>
+<td>对接判定</td>
+<td><code>planning/docking.py</code>（5 cm / 5° / 0.05 / 0.1，三个方法同一函数）</td>
+</tr>
+<tr>
+<td>MPC 结构</td>
+<td><code>planning/mpc.py</code>（同一个 NLP，只是喂入的约束/代价项不同）</td>
+</tr>
+<tr>
+<td>随机种子</td>
+<td>每个 run 用 <code>np.random.default_rng(seed)</code> 生成 LiDAR 噪声</td>
+</tr>
+</tbody>
+</table>
+<p>三种方法<strong>只</strong>在 <code>configs/methods.yaml</code> 的三组开关上不同：</p>
+<pre><code class="language-yaml">A: {use_velocity: false, coast_frames: 0, occlusion: false}
+B: {use_velocity: true,  coast_frames: 6, occlusion: false}
+C: {use_velocity: true,  coast_frames: 8, occlusion: true,
+    speed_envelope: true, risk_clearance: true}
+</code></pre>
+<h3 id="23">2.3 参数集中管理</h3>
+<p>所有可调参数集中在 <code>configs/*.yaml</code>（robot / map / mpc / perception / risk / methods），
+<code>configs.configs(overrides)</code> 支持按节覆盖（例如 <code>{"mpc": {"N": 30}}</code>），
+因此"单次运行"、"单元测试"、"基准实验"和"时域扫描"走同一条代码路径。</p>
+<hr />
+<h2 id="3-phase-1-mpc">3. Phase 1：基础 MPC 与求解器验证</h2>
+<h3 id="31">3.1 预测模型</h3>
+<p>差速运动学的显式欧拉离散（<code>dt = 0.1 s</code>）：</p>
+<p>$$
+x_{k+1}=x_k+v_k\cos\theta_k\,dt,\quad
+y_{k+1}=y_k+v_k\sin\theta_k\,dt,\quad
+\theta_{k+1}=\theta_k+\omega_k\,dt
+$$</p>
+<h3 id="32">3.2 代价函数</h3>
+<p>$$
+J=\sum_{k=0}^{N-1}\Big[3|\mathbf p_k-\mathbf p_k^{\text{ref}}|^2
++0.05\,(1-\cos(\theta_k-\theta_k^{\text{ref}}))
++0.15|\mathbf u_k|^2+0.6|\mathbf u_k-\mathbf u_{k-1}|^2\Big]
++20|\mathbf p_N-\mathbf p_N^{\text{ref}}|^2
++8\,(1-\cos(\theta_N-\theta_N^{\text{ref}}))
+$$</p>
+<p>其中参考点 $\mathbf p_k^{\text{ref}}$ 来自<strong>弧长参数化</strong>的参考轨迹（第 4.3 节），
+$k=N$ 的参考点即充电桩位姿，因此同一个 NLP 同时完成"路径跟踪"和"精确对接"。</p>
+<h3 id="33">3.3 约束与松弛</h3>
+<ul>
+<li>硬约束：输入上下限 $v\in[-0.25,0.6]$、$\omega\in[-1.5,1.5]$；
+  纵向加速度限制 $|v_{k+1}-v_k|\le a\,dt$（$k=0$ 用上一拍的指令，<code>prev_u</code> 作为参数传入），
+  使"提前制动"成为可行且必要的行为；</li>
+<li>软约束：静态矩形（圆角矩形距离）与动态圆（圆距离）都写成
+  $\text{dist}(\mathbf X_k,\mathcal O)+\sigma_k\ge r_{\text{safe}}$，
+  并以 $w_{\text{quad}}\sigma^2+w_{\text{lin}}\sigma$ 惩罚。<strong>软约束保证 NLP 永不不可行</strong>，
+  求解失败时上层仍能拿到状态并退化为制动（<code>status: fail</code>）。</li>
+</ul>
+<h3 id="34">3.4 求解器设置</h3>
+<p>CasADi 3.8 + IPOPT 3.14（MUMPS），每拍热启动（上一拍解平移作为初值），
+<code>max_iter=200, tol=1e-4, print_level=0, warm_start_init_point=yes</code>。
+NLP 规模：285 个变量、555 个约束（N = 20）。</p>
+<h3 id="35-phase-1">3.5 Phase-1 验收结果</h3>
+<p><code>python main.py --phase1</code>（默认地图、方法 A、无动态目标）：</p>
+<table>
+<thead>
+<tr>
+<th>指标</th>
+<th>结果</th>
+<th>验收限</th>
+<th>结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>对接成功</td>
+<td>是</td>
+<td>—</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>终位置误差</td>
+<td>4.0 cm</td>
+<td>&lt; 5 cm</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>终航向误差</td>
+<td>2.6°</td>
+<td>&lt; 5°</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>终速度 |v|</td>
+<td>0.00 m/s</td>
+<td>&lt; 0.05 m/s</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>终角速度 |ω|</td>
+<td>0.00 rad/s</td>
+<td>&lt; 0.1 rad/s</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>平均 / p95 求解时间</td>
+<td>≈15 ms / ≈18 ms</td>
+<td>&lt; 100 ms（10 Hz）</td>
+<td>✅</td>
+</tr>
+<tr>
+<td>完成时间 / 路径长度</td>
+<td>19.7 s / 9.45 m</td>
+<td>—</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<h3 id="36-n">3.6 求解时延随时域 N 的变化</h3>
+<p><code>python -m experiments.phase1_sweep</code> 扫描 N ∈ {10, 15, 20, 25, 30, 40}，
+结果见 <code>results/fig_phase1_sweep.png</code> 与 <code>results/phase1_sweep.json</code>：求解时间随 N 近似线性增长，
+N = 20 时约 15 ms，N = 40 时仍在 10 Hz 预算内，但终位姿精度对 N 不敏感（均满足 5 cm）。</p>
+<p><img alt="时域扫描" src="img/fig_phase1_sweep.png" /></p>
+<hr />
+<h2 id="4-phase-2">4. Phase 2：静态地图与全局路径</h2>
+<h3 id="41-a">4.1 栅格化与 A*</h3>
+<p><code>GridMap</code> 把 10 m × 8 m 离散成 0.05 m 的栅格，用 <code>robot_radius + 0.06 m = 0.23 m</code> 的膨胀半径
+做占用判定，再用 8 邻域 A<em>（octile 启发）求最短路。膨胀半径<strong>刻意大于</strong>机器人半径：
+A</em> 只需要给出<strong>同伦意义正确</strong>的路线，真正的碰撞约束仍由 MPC 保证（指南也提醒不要盲信 A* 路径）。</p>
+<h3 id="42">4.2 捷径化与重采样</h3>
+<p>A* 的 8 邻域路径带锯齿，先用 <code>shortcut()</code> 做贪心视线简化（线段以 0.02 m 步长做 <code>segment_clear</code> 校验），
+再以 0.05 m 间距重采样，得到光滑的折线。</p>
+<h3 id="43">4.3 弧长参数化参考</h3>
+<p><code>PathReference</code> 把折线转成弧长 $s$，提供 <code>project(p) → s</code> 与 <code>state_at(s) → (xy, θ)</code>；
+采样参考时按 $s_k=s_0+v_{\text{ref}}k\,dt$ 前进，超过终点后<strong>饱和在充电桩位姿</strong>，
+最后 0.45 m 内的参考朝向用 smoothstep 过渡到桩的朝向。这样：
+* 参考自带"到点停车"的行为，无需额外的切换逻辑；
+* 对接精度由终位姿代价保证，不需要单独设计末端控制器。</p>
+<h3 id="44">4.4 该地图的一个特殊性（设计决策）</h3>
+<p>指南地图的两个墙端 (4.3, 3.2) 与 (6.8, 4.2) 之间的"对角走廊"只有约 0.2 m 的静态间隙
+（<code>rect_clearance(min) = 0.201 m</code>，减去 0.17 m 半径后仅剩 3 cm）。这意味着：</p>
+<ul>
+<li>机器人<strong>必须</strong>贴着两个墙端穿过，且<strong>A* 的默认路线就是这条对角直线</strong>（路径长 9.43 m，
+  与起点—桩直线距离几乎相同）；</li>
+<li>因此在这张地图上"绕开墙角"在几何上不可行，遮挡感知能做的只有<strong>减速</strong>（第 7 节）；</li>
+<li>为了让"绕过墙端"这一典型盲角行为也能被测试，我们额外构造了 <strong>L 型走廊场景</strong>
+  （<code>corner</code>，墙 [0, 2.9]–[6.6, 3.1]），机器人必须绕过墙端 90° 进入一个看不见的房间。
+  该场景的几何与参数同样写在 YAML 里，与 2D/Webots 共用。</li>
+</ul>
+<hr />
+<h2 id="5-phase-3-mpc-a">5. Phase 3：感知与反应式 MPC（方法 A）</h2>
+<h3 id="51-lidar">5.1 LiDAR 模型</h3>
+<p><code>simulation/raycast.py</code> 用<strong>向量化 slab 方法</strong>同时对所有矩形求交（<code>_slab_hits</code>），
+圆目标用二次方程求交，最后取逐条射线的最小值；与逐条标量射线（<code>World.cast_rays</code>）逐位一致
+（单元测试 <code>test_batch_matches_scalar</code>）。180 线扫描单帧约 0.3 ms。</p>
+<h3 id="52-bug">5.2 静态回波剔除（含一个真实 bug 的修复）</h3>
+<p>已知静态地图 ⇒ 命中点若落在静态表面 <code>static_filter_tol = 0.09 m</code> 以内，就不可能是动态目标
+（墙面永远是墙）。这里有一个<strong>必须注意的实现细节</strong>：</p>
+<blockquote>
+<p>距离噪声（σ = 1 cm）必须在"是否命中"的判定<strong>之后</strong>加入。
+否则一条没有命中任何物体的射线（原始距离 = 3.0 m）会被噪声推到 2.99 m，
+被判为"命中"，在自由空间里凭空产生一圈虚假目标点。</p>
+</blockquote>
+<p>修复前，跟踪器在<strong>完全静态</strong>的地图里也能稳定输出 3–5 条确认航迹（phantom tracks），
+把 MPC 的动态约束喂成噪声。修复后（<code>simulation/lidar.py</code>）静态场景航迹数恒为 0，
+这一点由单元测试 <code>test_noise_does_not_create_phantom_hits</code> 保护。</p>
+<h3 id="53">5.3 聚类与圆心拟合</h3>
+<p>DBSCAN（eps = 0.16 m，min_samples = 3）对动态点云聚类；每个簇用<strong>固定半径圆拟合</strong>
+（代数最小二乘 + 6 次 Gauss–Newton 精化），若弧拟合残差过大（&gt; 0.35 r）或圆心偏移过远
+（&gt; 2.5 r）则退化为质心，避免把墙面残片拟合成虚假圆心。</p>
+<h3 id="54-kalman">5.4 跟踪：Kalman + 匈牙利关联 + 冷却</h3>
+<ul>
+<li>状态 $[p_x,p_y,v_x,v_y]$ 的匀速 Kalman 滤波（<code>perception/kalman_filter.py</code>）；</li>
+<li>关联用<strong>匈牙利算法</strong>（<code>scipy.optimize.linear_sum_assignment</code>）在门限 0.6 m 内的距离矩阵上求解，
+  比贪心最近邻稳健；</li>
+<li>连续 <code>confirm_hits = 2</code> 次关联才向控制器报告（抑制抖动）；</li>
+<li>未命中时保留 <code>coast_frames</code> 拍继续预测（A 为 0 拍，B/C 为 6–8 拍）。</li>
+</ul>
+<h3 id="55-a-mpc">5.5 方法 A 的 MPC 适配</h3>
+<p>方法 A 把每条确认航迹的<strong>当前位置</strong>当作静态圆，冻结在整个预测时域（<code>use_velocity = false</code>），
+即"障碍物不会动"。这正是最朴素的做法，也埋下了它致命的失效机理：
+<strong>机器人会躲向目标"过去"的位置，而目标正好在往那个方向走</strong>（第 8.5 节实测）。</p>
+<hr />
+<h2 id="6-phase-4-mpc-b">6. Phase 4：预测式 MPC（方法 B）</h2>
+<p>方法 B 只比 A 多两件事，却改变了行为的本质：</p>
+<ol>
+<li>用 Kalman 速度做匀速外推：$\hat{\mathbf p}_k=\hat{\mathbf p}_0+\hat{\mathbf v}\,k\,dt$，
+   作为第 $k$ 拍的动态约束圆心（仍然逐拍都是软约束）；</li>
+<li>允许 <code>coast_frames = 6</code>（0.6 s）的滑行：目标被墙短暂遮挡时，航迹不被立刻删除，
+   机器人不会因为"目标消失"而突然加速。</li>
+</ol>
+<p>B 的局限同样明显：外推只在目标<strong>已经被看到</strong>之后才有意义；对隐藏在墙后的目标，
+B 与 A 的信息集完全相同（都是空集）。</p>
+<hr />
+<h2 id="7-phase-5-c">7. Phase 5：遮挡感知（方法 C）</h2>
+<h3 id="71">7.1 可见 / 遮挡 / 前沿 / 可达集</h3>
+<p>已知静态地图 + 当前位姿 ⇒ 可以<strong>解析地</strong>判断每个自由栅格是否可见（<code>perception/occlusion.py</code>，
+0.08 m 栅格、约 3 ms/帧）：</p>
+<table>
+<thead>
+<tr>
+<th>记号</th>
+<th>定义</th>
+<th>含义</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>visible</code></td>
+<td>自由且视线不被任何矩形遮挡</td>
+<td>已被"看过"的空间</td>
+</tr>
+<tr>
+<td><code>shadow</code></td>
+<td>自由但不可见</td>
+<td>可能藏有目标的空间（<strong>未知 ≠ 安全</strong>）</td>
+</tr>
+<tr>
+<td><code>frontier</code></td>
+<td><code>shadow</code> 且 4-邻域含 <code>visible</code></td>
+<td>目标<strong>出现</strong>的位置（盲角边界）</td>
+</tr>
+<tr>
+<td><code>reach(t)</code></td>
+<td>从 <code>shadow</code> 出发、在自由空间内以 $v_h$ 传播 $t$ 秒可达的集合</td>
+<td>隐藏目标在 $t$ 时刻可能到达的位置</td>
+</tr>
+</tbody>
+</table>
+<p>实现要点：视线判定同样用<strong>向量化 slab</strong>（逐矩形、逐栅格一次性求交），
+可达集用 <code>scipy.ndimage.binary_dilation</code> 在<strong>自由空间掩膜</strong>上做 BFS 膨胀——
+这一点非常重要：如果直接用欧氏距离，墙另一侧的房间会被误判为"很近"，
+而按自由空间测地距离膨胀时，膨胀波必须绕过墙端才能进入下一个房间，
+物理上才对应"隐藏目标只能从拐角处走出来"。</p>
+<p><img alt="遮挡分析" src="img/fig_occlusion.png" /></p>
+<h3 id="72">7.2 速度包络（制动力反解）</h3>
+<p>指南给出的简化制动律是</p>
+<p>$$
+d_{\text{stop}}(v)=v\tau+\frac{v^2}{2a}\ \le\ d
+\quad\Longleftrightarrow\quad
+v_{\max}=\sqrt{a^2\tau^2+2ad}-a\tau
+$$</p>
+<p>我们把它推广到"隐藏目标以 $v_h$ 迎面接近"的情形，
+$d_{\text{stop}}(v)=v\tau+\frac{v^2}{2a}+\kappa v_h\left(\tau+\frac{v}{a}\right)$，
+并对 $v$ 反解二次方程（<code>RiskModel.braking_speed_cap</code>）。</p>
+<p>关键在于 $d$ 的取法。<strong>逐预测步</strong>地对 $k=0..N$ 计算
+$d_k=\text{dist}_{\text{shadow}}(\mathbf X_k)-r_r-r_t-\text{gap}$
+（到遮挡区域的最近距离减去两个半径与安全余量），得到原始速度上限
+$v_k^{\text{raw}}=\text{braking_speed_cap}(d_k)$，再做两步修正：</p>
+<ol>
+<li><strong>可达性修正</strong>（保证硬约束可行）：$v_k^{\text{cap}}=\max\left(v_k^{\text{raw}},\ v_{\text{prev}}-a\,k\,dt\right)$。
+   机器人再强也只能以最大减速度降速，所以这条"松弛下界"使速度上限<strong>永远可达</strong>，
+   可以直接作为 NLP 的硬上界而不会让问题不可行。由于加速度约束同时存在，
+   机器人必须<strong>提前</strong>减速——这正是"预测式减速"的来源；</li>
+<li><strong>保持点（hold point）</strong>：把可用距离再减去一个 <code>hold_margin = 0.8 m</code>，即</li>
+</ol>
+<p>$$d_k=\text{dist}_{\text{shadow}}(\mathbf X_k)-r_r-r_t-\text{gap}-0.8$$</p>
+<p>为什么要多减 0.8 m？因为"停得下来"还不够，还要<strong>停在能看到盲区出口的位置</strong>。
+   如果贴着遮挡边界停车（hold_margin = 0），机器人正好停在墙角上，它看不到墙后，
+   停车观察毫无意义；退后 0.8 m 再停，出口就在它的 LiDAR 视场内，
+   于是"先观察、后通过"才成立。这个 0.8 m 是 Phase-5 调参过程中最有价值的一个参数：
+   它把成功率不变、最小间隙从 0.12 m 提到 0.75 m（第 8.4 节）。
+3. <strong>承诺通行（peek-and-go）</strong>：如果只保留"必须能停住"这一条，机器人会永远停在保持点上
+   （速度上限恒为最小值，形成死锁）。因此加一条状态机规则：</p>
+<blockquote>
+<p>当速度包络把机器人压到 0.12 m/s 以下（即已经停在保持点），
+并且 <code>block_radius = 1.2 m</code> 内没有已确认的目标时，打开一个 1.8 s 的承诺窗口，
+在窗口内把上限放开到 $v_{\max}$，<strong>快速穿过盲区</strong>。</p>
+</blockquote>
+<p>物理理由：在盲区里停留越久，被隐藏目标撞上的概率越大；穿过时间从 ~3 s 降到 ~1.8 s。
+   为了避免"被巡逻目标饿死"（目标周期性经过保持点导致永远不 commit），
+   加入 <code>block_timeout = 3.0 s</code> 的防饥饿规则：等待超过 3 s 后允许通行，
+   此时仍由已观测目标的动态约束兜底。该规则消除了基线版本中出现的 90 s 超时。</p>
+<h3 id="73">7.3 间隙势场</h3>
+<p>仅有速度包络只能"减速"，不能"绕开"。因此再加一个<strong>软代价</strong>（不是约束）：</p>
+<p>$$
+J_{\text{risk}}=w\sum_{k=0}^{N}\big[\max\big(0,\ \rho-|\mathbf X_k-\mathbf c_k|\big)\big]^2
+$$</p>
+<p>其中 $\mathbf c_k$ 是第 $k$ 拍预测位姿最近的<strong>前沿</strong>栅格（出现边界），$\rho=0.55$ m。
+它把预测轨迹往"可见一侧"推，且因为只是代价，永远不会让 NLP 不可行。</p>
+<h3 id="74">7.4 一个关键设计决策：为什么不用"可达集硬约束"</h3>
+<p>最初的实现（v1）把"预测位姿与可达集的距离 ≥ 半径和"写成带松弛的约束，结果<strong>在窄走廊里死锁</strong>：
+对角走廊两侧都是墙，走廊中心的每个点都在两侧遮挡区 1 s 可达半径内，
+约束要求"永远不要进入可达集"，机器人于是停在离充电桩 5 m 处不再前进（90 s 超时）。</p>
+<p>这是一个<strong>建模问题</strong>而不是调参问题：可达集表达的是"目标可能在的地方"，
+它的补集是"目标不可能在的地方"。在两侧都是墙的走廊里，后者几乎为空集。
+真实系统必须<strong>接受残余风险</strong>，而不是要求风险为零。因此 v2 的最终设计是：</p>
+<ul>
+<li>速度包络 —— 让机器人在<strong>能停住</strong>的前提下通过（可量化、可解释的安全裕度）；</li>
+<li>间隙势场 —— 让机器人<strong>倾向于</strong>走可见的一侧（软偏好，可被其他代价覆盖）；</li>
+<li>残余风险由指标 <code>risk_overlap</code>（预测路径落在可达集内的比例）在实验中量化。</li>
+</ul>
+<p>这一取舍也解释了第 8.5 节中 C 的时间代价：它不是"更聪明地绕路"，而是"用时间换裕度"。</p>
+<h3 id="75">7.5 信息集对比</h3>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>当前观测</th>
+<th>历史/速度</th>
+<th>静态地图可见性</th>
+<th>隐藏目标先验</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>✅</td>
+<td>❌</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>B</td>
+<td>✅</td>
+<td>✅（KF + coasting）</td>
+<td>❌</td>
+<td>❌</td>
+</tr>
+<tr>
+<td>C</td>
+<td>✅</td>
+<td>✅</td>
+<td>✅（visible/shadow/frontier/reach）</td>
+<td>✅（$v_h\le 0.5$ m/s）</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="8-phase-6">8. Phase 6：实验设计与结果</h2>
+<h3 id="81">8.1 场景</h3>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>地图</th>
+<th>动态目标</th>
+<th>目的</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>static_map</code></td>
+<td>指南地图</td>
+<td>无</td>
+<td>基线：纯路径跟踪 + 对接</td>
+</tr>
+<tr>
+<td><code>static_clutter</code></td>
+<td>指南地图 + 一个箱子收窄走廊</td>
+<td>无</td>
+<td>静态避障 + 对接</td>
+</tr>
+<tr>
+<td><code>crossing</code></td>
+<td>指南地图</td>
+<td>1 个<strong>可见</strong>的横向穿越目标</td>
+<td>A/B 的基本差异</td>
+</tr>
+<tr>
+<td><code>head_on</code></td>
+<td>指南地图</td>
+<td>1 个<strong>可见</strong>的迎面目标</td>
+<td>B 的预测收益</td>
+</tr>
+<tr>
+<td><code>blind_wall1</code></td>
+<td>指南地图</td>
+<td>1 个藏在墙 1 后、绕过墙端的目标</td>
+<td>盲角场景 1</td>
+</tr>
+<tr>
+<td><code>blind_wall1_fast</code></td>
+<td>同上</td>
+<td>同上但 0.8 m/s</td>
+<td>超出反应预算的极限</td>
+</tr>
+<tr>
+<td><code>corner</code></td>
+<td><strong>L 型走廊</strong></td>
+<td>1 个藏在墙后、绕过墙端迎面而来的目标</td>
+<td>盲角场景 2（主场景）</td>
+</tr>
+<tr>
+<td><code>corner_fast</code></td>
+<td>同上</td>
+<td>0.85 m/s</td>
+<td>极限</td>
+</tr>
+<tr>
+<td><code>corner_two</code></td>
+<td>同上</td>
+<td>1 隐藏 + 1 可见巡逻</td>
+<td>多目标</td>
+</tr>
+</tbody>
+</table>
+<p>场景定义在 <code>experiments/scenarios.py</code>，每个目标折线都经过<strong>静态间隙校验</strong>
+（<code>Scenario.validate</code>，与墙/家具至少保持 <code>radius + jitter + 5 mm</code>）。</p>
+<h3 id="81b">8.1b 目标的运动模型（为什么不只是"匀速直线"）</h3>
+<p>早期版本的目标是"折线 + 段内恒定速度"，这对使用匀速模型做预测的 B 是<strong>最有利</strong>的假设。
+为了让对比更诚实，最终版本的每个目标都带四个"非匀速"特征（<code>simulation/dynamic_obstacle.py</code>）：</p>
+<table>
+<thead>
+<tr>
+<th>特征</th>
+<th>参数</th>
+<th>物理含义</th>
+<th>对哪一方不利</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>分段速度</td>
+<td><code>speeds=[...]</code>，每段一个巡航速度</td>
+<td>人走路会快慢不一</td>
+<td>B（匀速外推会错）</td>
+</tr>
+<tr>
+<td>梯形加减速</td>
+<td><code>accel=0.6–1.2 m/s²</code></td>
+<td>起步/收脚、拐弯前减速</td>
+<td>B</td>
+</tr>
+<tr>
+<td>拐点停顿</td>
+<td><code>pause=0.2–1.0 s</code></td>
+<td>到墙角"探头看一眼"再走</td>
+<td>B（速度瞬间归零）</td>
+</tr>
+<tr>
+<td>路径横向摆动</td>
+<td><code>jitter=0.02–0.035 m</code>，0.4 Hz</td>
+<td>人不会走完美直线</td>
+<td>所有方法（速度估计抖动）</td>
+</tr>
+</tbody>
+</table>
+<p>实现上有两个必须处理的细节，否则模型会"作弊"：</p>
+<ol>
+<li><strong>摆动的方向在拐点处会翻转</strong>。如果直接用"当前线段法向"做摆动，过拐点时目标位置会瞬移
+   最多 $2\times$<code>jitter</code>（约 7 cm），跟踪器会读到一个 ~1 m/s 的假速度尖峰。因此摆动幅度用
+   $\sin^2(\pi\,\text{frac})$ 在两端收缩到零，位置与速度都连续（单元测试
+   <code>test_position_is_continuous_through_corners</code> 断言相邻 10 ms 位移 &lt; 3 cm）。</li>
+<li><strong>加/减速距离必须算进段内行程</strong>，否则目标会在拐点处"跳"到下一个 waypoint；
+   段内速度用梯形曲线，段太短时自动退化为三角形。</li>
+</ol>
+<p>控制器<strong>并不知道</strong>这些：B 仍然用 Kalman 匀速外推（这正是要检验的失效来源），
+C 仍然只用"未知空间 + 制动律"，两者都只拿到 LiDAR 回波。目标仍然<strong>不感知机器人</strong>
+（open-loop），不会让路——这也意味着"目标主动撞上已停住的机器人"是可能的，
+第 8.5 节会单独量化这一点。</p>
+<h3 id="82">8.2 相位蒙特卡洛</h3>
+<p>隐藏目标<strong>什么时候出现</strong>对机器人来说是不可知的，也不应该被控制器"猜到"。
+因此基准实验对每个场景扫描若干"出现相位" $\phi\in{0,2,4,6}$ s（整体平移所有目标时序），
+每个 (场景, 方法, 相位) 跑一次，且三种方法在<strong>同一相位下看到完全相同的目标轨迹</strong>。
+统计量按 (场景, 方法) 汇总。</p>
+<h3 id="83">8.3 指标</h3>
+<ul>
+<li>对接成功率 / 碰撞率 / 超时率；</li>
+<li>完成时间、路径长度、终位姿误差（成功运行的平均）；</li>
+<li>与动态目标的最小表面间隙 $d_{\min}$（只统计有目标的场景）；</li>
+<li><strong>碰撞时的机器人速度</strong>（区分"决策错误地撞上去"与"停住后被目标撞"）；</li>
+<li>求解时延（均值 / p95 / 最大）与求解失败次数；</li>
+<li>遮挡暴露度 <code>risk_overlap</code>：预测时域内落在可达集内的比例（时间平均）。</li>
+</ul>
+<h3 id="84">8.4 结果总表</h3>
+<p><strong>总表</strong>（每个 (场景, 方法) 组合：静态场景 1 次，动态场景 4 个相位，共 90 次运行；时间/间隙只统计成功运行）：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>方法</th>
+<th>次数</th>
+<th>成功率</th>
+<th>碰撞率</th>
+<th>平均完成时间 (s)</th>
+<th>平均路径长 (m)</th>
+<th>最小间隙均值 (m)</th>
+<th>平均暴露度</th>
+<th>求解均值 (ms)</th>
+<th>p95 (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>static_map</td>
+<td>A</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>—</td>
+<td>0.19</td>
+<td>41.2</td>
+<td>61.2</td>
+</tr>
+<tr>
+<td>static_map</td>
+<td>B</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>—</td>
+<td>0.19</td>
+<td>51.5</td>
+<td>62.8</td>
+</tr>
+<tr>
+<td>static_map</td>
+<td>C</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>22.1</td>
+<td>9.46</td>
+<td>—</td>
+<td>0.20</td>
+<td>55.9</td>
+<td>97.2</td>
+</tr>
+<tr>
+<td>static_clutter</td>
+<td>A</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>19.9</td>
+<td>9.82</td>
+<td>—</td>
+<td>0.24</td>
+<td>53.1</td>
+<td>70.1</td>
+</tr>
+<tr>
+<td>static_clutter</td>
+<td>B</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>19.9</td>
+<td>9.82</td>
+<td>—</td>
+<td>0.24</td>
+<td>55.3</td>
+<td>72.1</td>
+</tr>
+<tr>
+<td>static_clutter</td>
+<td>C</td>
+<td>1</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>24.6</td>
+<td>9.84</td>
+<td>—</td>
+<td>0.21</td>
+<td>59.6</td>
+<td>108.8</td>
+</tr>
+<tr>
+<td>crossing</td>
+<td>A</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>18.0</td>
+<td>9.53</td>
+<td>0.94</td>
+<td>0.19</td>
+<td>25.4</td>
+<td>38.9</td>
+</tr>
+<tr>
+<td>crossing</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.49</td>
+<td>0.97</td>
+<td>0.19</td>
+<td>25.1</td>
+<td>39.0</td>
+</tr>
+<tr>
+<td>crossing</td>
+<td>C</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>22.1</td>
+<td>9.48</td>
+<td>0.85</td>
+<td>0.19</td>
+<td>19.9</td>
+<td>38.6</td>
+</tr>
+<tr>
+<td>head_on</td>
+<td>A</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>1.05</td>
+<td>0.19</td>
+<td>17.1</td>
+<td>27.1</td>
+</tr>
+<tr>
+<td>head_on</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>1.05</td>
+<td>0.19</td>
+<td>16.8</td>
+<td>26.9</td>
+</tr>
+<tr>
+<td>head_on</td>
+<td>C</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>22.6</td>
+<td>9.46</td>
+<td>0.87</td>
+<td>0.20</td>
+<td>18.0</td>
+<td>34.6</td>
+</tr>
+<tr>
+<td>blind_wall1</td>
+<td>A</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>1.65</td>
+<td>0.19</td>
+<td>15.8</td>
+<td>24.0</td>
+</tr>
+<tr>
+<td>blind_wall1</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>1.65</td>
+<td>0.19</td>
+<td>15.8</td>
+<td>23.4</td>
+</tr>
+<tr>
+<td>blind_wall1</td>
+<td>C</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>22.1</td>
+<td>9.46</td>
+<td>1.11</td>
+<td>0.20</td>
+<td>18.7</td>
+<td>34.6</td>
+</tr>
+<tr>
+<td>blind_wall1_fast</td>
+<td>A</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.46</td>
+<td>1.44</td>
+<td>0.19</td>
+<td>15.7</td>
+<td>22.0</td>
+</tr>
+<tr>
+<td>blind_wall1_fast</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>17.9</td>
+<td>9.47</td>
+<td>1.44</td>
+<td>0.19</td>
+<td>15.8</td>
+<td>22.4</td>
+</tr>
+<tr>
+<td><strong>blind_wall1_fast</strong></td>
+<td>C</td>
+<td>4</td>
+<td><strong>0.50</strong></td>
+<td>0.50</td>
+<td>22.1</td>
+<td>6.92</td>
+<td>0.69</td>
+<td>0.16</td>
+<td>20.4</td>
+<td>44.7</td>
+</tr>
+<tr>
+<td>corner</td>
+<td>A</td>
+<td>4</td>
+<td>0.75</td>
+<td>0.25</td>
+<td>24.3</td>
+<td>10.21</td>
+<td>0.01</td>
+<td>0.13</td>
+<td>15.2</td>
+<td>26.6</td>
+</tr>
+<tr>
+<td>corner</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>25.2</td>
+<td>11.31</td>
+<td>0.06</td>
+<td>0.12</td>
+<td>16.6</td>
+<td>35.7</td>
+</tr>
+<tr>
+<td>corner</td>
+<td>C</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>32.8</td>
+<td>10.97</td>
+<td><strong>0.44</strong></td>
+<td>0.12</td>
+<td>17.2</td>
+<td>34.2</td>
+</tr>
+<tr>
+<td><strong>corner_fast</strong></td>
+<td>A</td>
+<td>4</td>
+<td><strong>0.50</strong></td>
+<td>0.50</td>
+<td>24.3</td>
+<td>9.47</td>
+<td>0.04</td>
+<td>0.15</td>
+<td>15.4</td>
+<td>25.3</td>
+</tr>
+<tr>
+<td><strong>corner_fast</strong></td>
+<td>B</td>
+<td>4</td>
+<td><strong>0.50</strong></td>
+<td>0.50</td>
+<td>24.0</td>
+<td>9.45</td>
+<td>0.08</td>
+<td>0.16</td>
+<td>17.0</td>
+<td>35.6</td>
+</tr>
+<tr>
+<td><strong>corner_fast</strong></td>
+<td>C</td>
+<td>4</td>
+<td><strong>1.00</strong></td>
+<td>0.00</td>
+<td>31.7</td>
+<td>10.86</td>
+<td><strong>0.64</strong></td>
+<td>0.10</td>
+<td>18.4</td>
+<td>37.4</td>
+</tr>
+<tr>
+<td>corner_two</td>
+<td>A</td>
+<td>4</td>
+<td>0.75</td>
+<td>0.25</td>
+<td>24.3</td>
+<td>10.21</td>
+<td>0.01</td>
+<td>0.13</td>
+<td>15.7</td>
+<td>25.3</td>
+</tr>
+<tr>
+<td>corner_two</td>
+<td>B</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>25.2</td>
+<td>11.31</td>
+<td>0.06</td>
+<td>0.12</td>
+<td>16.7</td>
+<td>28.5</td>
+</tr>
+<tr>
+<td>corner_two</td>
+<td>C</td>
+<td>4</td>
+<td>1.00</td>
+<td>0.00</td>
+<td>32.7</td>
+<td>10.97</td>
+<td><strong>0.44</strong></td>
+<td>0.12</td>
+<td>18.8</td>
+<td>34.5</td>
+</tr>
+</tbody>
+</table>
+<p><strong>动态场景汇总</strong>（28 次/方法）：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>成功率</th>
+<th>碰撞次数</th>
+<th>平均完成时间（成功运行）</th>
+<th>碰撞时机器人速度</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 反应式</td>
+<td>85.7 %</td>
+<td>4</td>
+<td>20.1 s</td>
+<td>0.50 / 0.58 / 0.60 / 0.58 m/s</td>
+</tr>
+<tr>
+<td>B 预测式</td>
+<td><strong>92.9 %</strong></td>
+<td>2</td>
+<td>20.6 s</td>
+<td>0.60 / 0.12 m/s</td>
+</tr>
+<tr>
+<td>C 遮挡感知</td>
+<td><strong>92.9 %</strong></td>
+<td>2</td>
+<td>26.9 s</td>
+<td><strong>0.10 / 0.05 m/s</strong></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="轨迹对比" src="img/fig_trajectories.png" /></p>
+<p><img alt="速度包络" src="img/fig_speed_envelope.png" /></p>
+<p><img alt="指标柱状图" src="img/fig_metrics.png" /></p>
+<h3 id="85">8.5 结果分析</h3>
+<p><strong>(1) A 的失效有方向性：4 次碰撞全部发生在 0.50–0.60 m/s。</strong>
+A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策在目标继续前进时，就变成"绕进目标即将到达的位置"。碰撞速度这一列是直接证据：A 的 4 次碰撞都在 0.5 m/s 以上，也就是<strong>它正以全速撞向目标的运动方向</strong>，而不是被动被撞（图 <code>corner</code> / <code>corner_fast</code> 子图中红色 X 都落在目标的点线轨迹上）。</p>
+<p><strong>(2) B 的预测在"非匀速"目标上明显退化。</strong>
+段内匀速的旧目标下 B 是 96.4 %；换成会加减速、会在墙角停顿的目标后降到 92.9 %，在最紧的 <code>corner_fast</code> 里只有 2/4。机理：Kalman 匀速外推在目标"减速 → 停顿 → 再起步"时系统性地算错闭合速度，于是 B 的"抢在目标前面通过"就变成了迎面相撞（两次碰撞速度 0.36–0.60 m/s）。</p>
+<p><strong>(3) C 是 <code>corner_fast</code> 里唯一 4/4 通过的方法——而且间隙是别人的 8 倍。</strong></p>
+<table>
+<thead>
+<tr>
+<th><code>corner_fast</code>（目标 0.85 m/s、带加减速与停顿）</th>
+<th>成功率</th>
+<th>最小间隙 (m)</th>
+<th>平均时间 (s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A 反应式</td>
+<td>2/4</td>
+<td>0.04</td>
+<td>24.3</td>
+</tr>
+<tr>
+<td>B 预测式</td>
+<td>2/4</td>
+<td>0.08</td>
+<td>24.0</td>
+</tr>
+<tr>
+<td>C 遮挡感知</td>
+<td><strong>4/4</strong></td>
+<td><strong>0.64</strong></td>
+<td>31.7</td>
+</tr>
+</tbody>
+</table>
+<p>机理：C 不预测目标的具体轨迹，它只判断"我这 2 s 的预测路径离遮挡区边界还剩多少距离"。目标加减速、停顿只会改变"它什么时候出现"，不会让"我离盲区太近"这件事变好，所以 C 的决策<strong>不随预测误差退化</strong>。这是本实验里遮挡感知第一次在成功率上明确胜出。
+在 <code>corner</code> / <code>corner_two</code> 里 B 与 C 都是 4/4，但最小间隙 0.06 m vs 0.44 m（约 7 倍），时间 25.2 s vs 32.8 s——同样的成功率，完全不同的安全裕度。</p>
+<p><strong>(4) C 的失败模式变了，而且很干净：它停在原地被目标撞。</strong>
+<code>blind_wall1_fast</code> 里 C 只有 2/4，两次碰撞的碰撞速度是 0.10 / 0.05 m/s——机器人已经停住，是目标走过来撞上它。把三种方法的碰撞速度汇总：</p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>碰撞次数</th>
+<th>碰撞时机器人速度 (m/s)</th>
+<th>其中"已停住"(&lt; 0.15 m/s)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A</td>
+<td>4</td>
+<td>0.50 / 0.58 / 0.60 / 0.58</td>
+<td>0 / 4</td>
+</tr>
+<tr>
+<td>B</td>
+<td>2</td>
+<td>0.60 / 0.12</td>
+<td>1 / 2</td>
+</tr>
+<tr>
+<td>C</td>
+<td>2</td>
+<td>0.10 / 0.05</td>
+<td><strong>2 / 2</strong></td>
+</tr>
+</tbody>
+</table>
+<p>这条统计把两类完全不同的失败分开了：A 是<strong>决策错误</strong>（在运动中选择错了方向），C 是<strong>物理上不可避免</strong>（目标不感知机器人，径直撞向一个已经停住的机器人）。这个场景里机器人唯一的出路是横向逃逸（让出通行权），而当前控制器没有这个行为——这是最值得做的后续工作（把"横向让路"加进代价或动作空间）。</p>
+<p><strong>(5) 结论（修订版）：遮挡感知的收益在"预测不可靠时"才显现。</strong>
+恒定速度目标下 B 已经足够好，C 只买到裕度；目标改成会加减速、会在墙角停顿之后，B 的成功率下降而 C 不变，<code>corner_fast</code> 上首次出现 C 唯一的 4/4。这印证了 8.1b 节的判断：<strong>遮挡感知不是预测的替代品，而是预测失效时的兜底。</strong></p>
+<p><strong>(6) 求解时延。</strong>
+动态场景 15–20 ms（p95 22–45 ms）；静态的两次运行恰好与其它进程争用 CPU，均值 41–60 ms、p95 最高 109 ms，Phase-1 的独立测量则是 19.8 ms / p95 26.2 ms——说明时延对机器负载敏感，但都在 10 Hz 预算附近。C 比 B 多 10–15 %，来自逐拍的速度包络与可达集距离场计算。</p>
+<h2 id="9">9. 讨论与局限</h2>
+<ol>
+<li><strong>C 不是安全保证。</strong> 它假设隐藏目标速度不超过 $v_h=0.5$ m/s 且从遮挡区出发。
+   最不利的 <code>blind_wall1_fast</code>（0.8 m/s 目标 + 指南地图 0.2 m 挤压走廊）里 C 只有 2/4，
+   而且两次都是"已经停住、目标走过来撞它"——这已经不是控制器能修的问题，
+   需要目标侧的配合（社会力/让行）或机器人的横向逃逸，本项目没有实现。</li>
+<li><strong>C 的时间代价是显著的</strong>（约 1.15–2.3×）。它来自"贴着墙端通过时必须能停住 + 退后 0.8 m 观察"
+   的物理要求，而不是实现低效。</li>
+<li><strong>A/B/C 的差异是"信息"的差异，不是"调参"的差异。</strong> 三者共享同一 NLP、同一权重、
+   同一传感器与跟踪器；A 的碰撞不能通过调大动态约束权重来修复（它躲的是目标的过去），
+   B 的 <code>corner_fast</code> 失败也不能靠调大权重修复（它对外推方向过于自信）。</li>
+<li><strong>软约束的代价。</strong> 为了避免 NLP 不可行，碰撞约束是软的；在极端场景（目标高速迎面）下
+   求解器会"选择"违反约束并接受惩罚，此时唯一的兜底是上层检测 <code>slack &gt; 阈值</code> 后降级制动，
+   本项目实现了 <code>status='fail'</code> 的降级路径，但没有在实验中系统触发。</li>
+<li><strong>2D 近似。</strong> 机器人与目标都被建模为圆/矩形、运动学完美、无打滑；LiDAR 只有 180 线，
+   真实系统还需要处理雷达盲区、动态目标的非圆形状与数据集漂移。</li>
+<li><strong>目标的"行人式"运动仍是脚本化的。</strong> 分段速度/加减速/停顿/摆动是开环生成的，
+   目标不感知机器人；真实人群会让行、会抢行，那会让"停车等待"的策略收益发生变化。</li>
+</ol>
+<hr />
+<h2 id="10">10. 团队分工与四周计划（指南要求）</h2>
+<table>
+<thead>
+<tr>
+<th>周</th>
+<th>目标</th>
+<th>交付物</th>
+<th>分工建议（3 人）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第 1 周</td>
+<td>Phase 0–2：环境、求解器验证、基础 MPC、静态地图 A*、对接验收</td>
+<td><code>main.py --phase1</code> 通过、<code>results/phase1_sweep.json</code></td>
+<td>成员 1：MPC 与求解器；成员 2：地图/规划；成员 3：仿真与指标</td>
+</tr>
+<tr>
+<td>第 2 周</td>
+<td>Phase 3：LiDAR + 聚类 + 跟踪 + 反应式 MPC（方法 A）</td>
+<td>方法 A 在静态/可视动态场景可跑通</td>
+<td>成员 1：MPC 动态约束；成员 2：感知；成员 3：可视化/测试</td>
+</tr>
+<tr>
+<td>第 3 周</td>
+<td>Phase 4–5：Kalman 预测（B）、遮挡分析、速度包络与风险模型（C）</td>
+<td>三方法统一接口、两个盲角场景</td>
+<td>成员 1：风险模型；成员 2：遮挡几何；成员 3：实验设计</td>
+</tr>
+<tr>
+<td>第 4 周</td>
+<td>Phase 6：基准实验、图表、报告、演示、可选 Webots/3D</td>
+<td>报告、图、GIF、复现脚本</td>
+<td>全员：实验 + 写作，成员 3：Webots 扩展</td>
+</tr>
+</tbody>
+</table>
+<p>本项目在实现顺序上严格遵循"先 2D 完整、再 3D 扩展"：所有指标都在 2D 闭环中产生，
+Webots 场景只作为加分扩展（<code>webots/</code>），并与 2D 共享同一份 YAML 几何。</p>
+<hr />
+<h2 id="11_1">11. 复现步骤</h2>
+<pre><code class="language-powershell">cd &quot;final project\code&quot;
+
+# 1) 单元测试 + 集成测试（约 1 min）
+.venv\Scripts\python.exe -m unittest discover -s tests -v
+
+# 2) Phase-1 验收（约 20 s）
+.venv\Scripts\python.exe main.py --phase1
+
+# 3) 单场景单方法（例如 L 型盲角 + 方法 C，含 GIF）
+.venv\Scripts\python.exe main.py --scenario corner --method C --gif results/corner_C.gif
+
+# 4) 完整基准（约 20–30 min，CPU）
+.venv\Scripts\python.exe -m experiments.benchmark --phases 0 2 4 6
+.venv\Scripts\python.exe -m experiments.plot_results
+.venv\Scripts\python.exe -m experiments.plot_results --occlusion
+
+# 5) 时域扫描
+.venv\Scripts\python.exe -m experiments.phase1_sweep
+</code></pre>
+<p>产物：<code>results/benchmark.json|csv</code>、<code>results/fig_*.png</code>、<code>results/*.gif</code>。</p>
+<hr />
+<h2 id="12_1">12. 附录：主要参数</h2>
+<table>
+<thead>
+<tr>
+<th>参数</th>
+<th>值</th>
+<th>位置</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>dt</code> / <code>v_max</code> / <code>w_max</code></td>
+<td>0.1 s / 0.6 / 1.5</td>
+<td><code>configs/robot.yaml</code></td>
+</tr>
+<tr>
+<td><code>robot_radius</code> / <code>target_radius</code></td>
+<td>0.17 / 0.25 m</td>
+<td><code>configs/robot.yaml</code></td>
+</tr>
+<tr>
+<td><code>a_brake</code> / <code>tau_delay</code></td>
+<td>0.5 m/s² / 0.30 s</td>
+<td><code>configs/robot.yaml</code></td>
+</tr>
+<tr>
+<td>对接验收</td>
+<td>0.05 m / 5° / 0.05 / 0.1</td>
+<td><code>configs/robot.yaml</code></td>
+</tr>
+<tr>
+<td>MPC <code>N</code></td>
+<td>20</td>
+<td><code>configs/mpc.yaml</code></td>
+</tr>
+<tr>
+<td>代价权重</td>
+<td>3 / 0.05 / 0.15 / 0.6 / 20 / 8</td>
+<td><code>configs/mpc.yaml</code></td>
+</tr>
+<tr>
+<td>软约束惩罚（静态）</td>
+<td>2000 σ² + 5000 σ</td>
+<td><code>configs/mpc.yaml</code></td>
+</tr>
+<tr>
+<td>软约束惩罚（动态）</td>
+<td>4000 σ² + 10000 σ</td>
+<td><code>configs/mpc.yaml</code></td>
+</tr>
+<tr>
+<td>安全余量（静态/动态/风险）</td>
+<td>0.06 / 0.10 / 0.55 m</td>
+<td><code>configs/mpc.yaml</code></td>
+</tr>
+<tr>
+<td>LiDAR</td>
+<td>180 线 / 3 m / σ = 0.01 m</td>
+<td><code>configs/perception.yaml</code></td>
+</tr>
+<tr>
+<td>DBSCAN / 门限 / 确认</td>
+<td>0.16 m / 0.6 m / 2 次</td>
+<td><code>configs/perception.yaml</code></td>
+</tr>
+<tr>
+<td>遮挡栅格</td>
+<td>0.08 m</td>
+<td><code>configs/perception.yaml</code></td>
+</tr>
+<tr>
+<td><code>v_hidden</code> / <code>kappa</code> / <code>reach_steps</code></td>
+<td>0.5 m/s / 0.5 / 5</td>
+<td><code>configs/risk.yaml</code></td>
+</tr>
+<tr>
+<td>保持点余量 <code>hold_margin</code></td>
+<td>0.80 m</td>
+<td><code>configs/risk.yaml</code></td>
+</tr>
+<tr>
+<td>承诺窗口 / 阻塞半径 / 防饥饿超时</td>
+<td>1.8 s / 1.2 m / 3.0 s</td>
+<td><code>configs/risk.yaml</code></td>
+</tr>
+</tbody>
+</table>
+<footer>ME4670J final project · generated from <code>REPORT_zh.md</code> ·
+<a href="https://github.com/lyc322/me4670j-occlusion-aware-mpc">source on GitHub</a></footer>
+</main>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+  onload="renderMathInElement(document.body, {delimiters:[
+    {left:'$$',right:'$$',display:true},
+    {left:'$',right:'$',display:false}],
+    throwOnError:false, ignoredTags:['script','noscript','style','textarea','pre','code']});"></script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # the plotting/animation modules import matplotlib; the closed-loop tests do not,
+      # but a headless backend keeps any import safe on a runner without a display
+      MPLBACKEND: Agg
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: solver backend
+        run: |
+          python -c "import casadi as ca; print('casadi', ca.__version__); print('ipopt available:', ca.has_nlpsol('ipopt'))"
+
+      - name: unit + integration tests
+        run: python -m unittest discover -s tests -v
+
+      - name: headless smoke run (method C, L-corner)
+        run: python main.py --scenario corner --method C

@@ -1,5 +1,10 @@
 # ME4670J Final Project — Occlusion-Aware MPC Docking
 
+[![tests](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml/badge.svg)](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml)
+[![report](https://img.shields.io/badge/report-web%20page-0969da)](https://lyc322.github.io/me4670j-occlusion-aware-mpc/)
+[![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11-3776ab)](requirements.txt)
+
 An occlusion-aware model-predictive controller for a differential-drive robot that has to
 dock at a charging station in a 10 m x 8 m indoor map that contains unknown, moving
 obstacles — some of which are *hidden* behind walls until the last moment.
@@ -54,6 +59,8 @@ Phase-1 starter requirements. Everything runs on CPU and headless; no ffmpeg is 
 What to read first:
 
 * `REPORT_zh.md` - the full Chinese report (models, decisions, results, limitations);
+  rendered as a web page: <https://lyc322.github.io/me4670j-occlusion-aware-mpc/>
+  (rebuild with `python docs/build_pages.py`);
 * `PROJECT_SUMMARY_FOR_REVIEW.md` - a self-contained summary written for an external reviewer;
 * `results/README.md` - what each artefact is and how to regenerate it.
 
@@ -146,3 +153,10 @@ Demo animation of method C in the L-corner scene: `results/corner_C.gif`.
   knows about them comes from the LiDAR, the tracker and the occlusion analysis.
 * The occlusion layer assumes a hidden target's speed is at most `risk.v_hidden`; it is
   a safety *heuristic*, not a guarantee. See `REPORT_zh.md` for the discussion.
+
+## 7. License
+
+Released under the [MIT License](LICENSE). The 14 MB per-step benchmark log is attached to the
+[latest release](https://github.com/lyc322/me4670j-occlusion-aware-mpc/releases) instead of
+living in the git history; `results/benchmark_summary.json` in the repository carries every
+number quoted in the report.
