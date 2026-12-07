@@ -1,0 +1,12 @@
+# Optional 3D sensor path
+
+Not part of `requirements.txt`, so the CI job and a plain `pip install` stay lean.
+Without it the 3D script and its tests are skipped, and the whole 2D pipeline is
+unaffected.
+
+```
+pip install -r requirements-3d.txt
+```
+
+`mujoco` needs no installer and no admin rights, which is the reason it is used
+for the executed 3D run instead of Webots (see `MERGE_NOTES.md`).

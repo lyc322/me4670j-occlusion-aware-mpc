@@ -1,0 +1,165 @@
+{
+  "sensor_equivalence": [
+    {
+      "pose": "(0.60, 0.80, 17 deg)",
+      "rays": 180,
+      "max_diff_m": 8.881784197001252e-16,
+      "mean_diff_m": 8.388351741612294e-17,
+      "max_diff_with_target_m": 6.8833827526759706e-15
+    },
+    {
+      "pose": "(2.66, 1.43, 17 deg)",
+      "rays": 180,
+      "max_diff_m": 0.0,
+      "mean_diff_m": 0.0,
+      "max_diff_with_target_m": 7.771561172376096e-16
+    },
+    {
+      "pose": "(4.71, 2.06, 17 deg)",
+      "rays": 180,
+      "max_diff_m": 0.0,
+      "mean_diff_m": 0.0,
+      "max_diff_with_target_m": 2.220446049250313e-15
+    },
+    {
+      "pose": "(6.81, 2.71, 17 deg)",
+      "rays": 180,
+      "max_diff_m": 4.440892098500626e-16,
+      "mean_diff_m": 2.0045693500176437e-17,
+      "max_diff_with_target_m": 1.3766765505351941e-14
+    },
+    {
+      "pose": "(6.33, 4.68, 128 deg)",
+      "rays": 180,
+      "max_diff_m": 0.0,
+      "mean_diff_m": 0.0,
+      "max_diff_with_target_m": 6.8833827526759706e-15
+    },
+    {
+      "pose": "(5.00, 6.40, 0 deg)",
+      "rays": 180,
+      "max_diff_m": 8.881784197001252e-16,
+      "mean_diff_m": 1.9737298215558337e-16,
+      "max_diff_with_target_m": 6.8833827526759706e-15
+    }
+  ],
+  "closed_loop": [
+    {
+      "scenario": "static_map",
+      "method": "A",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 17.9,
+      "time_3d_s": 17.9,
+      "clear_2d_m": 1000.0,
+      "clear_3d_m": 1000.0,
+      "pos_err_2d_cm": 4.01,
+      "pos_err_3d_cm": 4.01,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "static_map",
+      "method": "B",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 17.9,
+      "time_3d_s": 17.9,
+      "clear_2d_m": 1000.0,
+      "clear_3d_m": 1000.0,
+      "pos_err_2d_cm": 4.01,
+      "pos_err_3d_cm": 4.01,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "static_map",
+      "method": "C",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 22.1,
+      "time_3d_s": 22.1,
+      "clear_2d_m": 1000.0,
+      "clear_3d_m": 1000.0,
+      "pos_err_2d_cm": 4.25,
+      "pos_err_3d_cm": 4.25,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "crossing",
+      "method": "A",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 18.5,
+      "time_3d_s": 18.5,
+      "clear_2d_m": 0.006,
+      "clear_3d_m": 0.006,
+      "pos_err_2d_cm": 4.02,
+      "pos_err_3d_cm": 4.02,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "crossing",
+      "method": "B",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 18.1,
+      "time_3d_s": 18.1,
+      "clear_2d_m": 0.108,
+      "clear_3d_m": 0.108,
+      "pos_err_2d_cm": 3.71,
+      "pos_err_3d_cm": 3.71,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "crossing",
+      "method": "C",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 22.1,
+      "time_3d_s": 22.1,
+      "clear_2d_m": 0.107,
+      "clear_3d_m": 0.107,
+      "pos_err_2d_cm": 4.38,
+      "pos_err_3d_cm": 4.38,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "corner",
+      "method": "A",
+      "status_2d": "collision",
+      "status_3d": "collision",
+      "time_2d_s": 13.2,
+      "time_3d_s": 13.2,
+      "clear_2d_m": -0.002,
+      "clear_3d_m": -0.002,
+      "pos_err_2d_cm": 337.62,
+      "pos_err_3d_cm": 337.62,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "corner",
+      "method": "B",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 27.6,
+      "time_3d_s": 27.6,
+      "clear_2d_m": 0.031,
+      "clear_3d_m": 0.031,
+      "pos_err_2d_cm": 3.34,
+      "pos_err_3d_cm": 3.34,
+      "max_clear_diff_m": 0.0
+    },
+    {
+      "scenario": "corner",
+      "method": "C",
+      "status_2d": "docked",
+      "status_3d": "docked",
+      "time_2d_s": 30.8,
+      "time_3d_s": 30.8,
+      "clear_2d_m": 1.034,
+      "clear_3d_m": 1.034,
+      "pos_err_2d_cm": 3.35,
+      "pos_err_3d_cm": 3.35,
+      "max_clear_diff_m": 0.0
+    }
+  ]
+}

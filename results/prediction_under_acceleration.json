@@ -1,0 +1,170 @@
+{
+  "prediction": [
+    {
+      "samples": 104,
+      "speed_rmse_mps": 0.115,
+      "pred_mean_cm": 42.98,
+      "pred_p95_cm": 111.01,
+      "pred_worst_cm": 304.59,
+      "frozen_mean_cm": 83.85,
+      "gain_vs_frozen": 1.95,
+      "steps_changing_speed": 2,
+      "scenario": "const_speed",
+      "kind": "constant speed",
+      "status": "docked",
+      "min_clear_m": 0.396
+    },
+    {
+      "samples": 37,
+      "speed_rmse_mps": 0.329,
+      "pred_mean_cm": 50.01,
+      "pred_p95_cm": 167.64,
+      "pred_worst_cm": 223.63,
+      "frozen_mean_cm": 18.56,
+      "gain_vs_frozen": 0.37,
+      "steps_changing_speed": 0,
+      "scenario": "speed_up",
+      "kind": "variable speed",
+      "status": "docked",
+      "min_clear_m": 2.115
+    },
+    {
+      "samples": 122,
+      "speed_rmse_mps": 0.169,
+      "pred_mean_cm": 34.02,
+      "pred_p95_cm": 152.35,
+      "pred_worst_cm": 333.48,
+      "frozen_mean_cm": 37.43,
+      "gain_vs_frozen": 1.1,
+      "steps_changing_speed": 18,
+      "scenario": "brake_down",
+      "kind": "variable speed",
+      "status": "docked",
+      "min_clear_m": 0.102
+    },
+    {
+      "samples": 99,
+      "speed_rmse_mps": 0.15,
+      "pred_mean_cm": 60.11,
+      "pred_p95_cm": 100.96,
+      "pred_worst_cm": 113.44,
+      "frozen_mean_cm": 57.7,
+      "gain_vs_frozen": 0.96,
+      "steps_changing_speed": 8,
+      "scenario": "stop_in_path",
+      "kind": "variable speed",
+      "status": "docked",
+      "min_clear_m": 0.751
+    }
+  ],
+  "closed_loop": [
+    {
+      "scenario": "const_speed",
+      "method": "A",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.396,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "const_speed",
+      "method": "B",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.396,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "const_speed",
+      "method": "C",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.055,
+      "mean_time_s": 23.73
+    },
+    {
+      "scenario": "speed_up",
+      "method": "A",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 2.115,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "speed_up",
+      "method": "B",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 2.115,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "speed_up",
+      "method": "C",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 1.985,
+      "mean_time_s": 22.1
+    },
+    {
+      "scenario": "brake_down",
+      "method": "A",
+      "trials": 3,
+      "docked": 2,
+      "collisions": 1,
+      "worst_clearance_m": -0.021,
+      "mean_time_s": 14.23
+    },
+    {
+      "scenario": "brake_down",
+      "method": "B",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.102,
+      "mean_time_s": 18.73
+    },
+    {
+      "scenario": "brake_down",
+      "method": "C",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.037,
+      "mean_time_s": 24.5
+    },
+    {
+      "scenario": "stop_in_path",
+      "method": "A",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.751,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "stop_in_path",
+      "method": "B",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.751,
+      "mean_time_s": 17.9
+    },
+    {
+      "scenario": "stop_in_path",
+      "method": "C",
+      "trials": 3,
+      "docked": 3,
+      "collisions": 0,
+      "worst_clearance_m": 0.426,
+      "mean_time_s": 22.1
+    }
+  ]
+}

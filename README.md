@@ -98,6 +98,29 @@ What to read first:
 Everything runs on CPU, headless, without ffmpeg (animations use the matplotlib
 `PillowWriter`).
 
+### 3b. Optional: 3D sensing and the prediction study
+
+Two extras live outside the main matrix. The first needs an extra wheel
+(`pip install -r requirements-3d.txt`); both are additive and change no existing
+code path.
+
+```powershell
+# the same map as extruded 3D geometry in MuJoCo, rays cast in 3D:
+# sensor equivalence + A/B/C re-run with 3D sensing + a 3D figure
+.venv\Scripts\python.exe -m experiments.phase6_3d
+
+# what the constant-velocity rollout costs when the target changes speed
+.venv\Scripts\python.exe -m experiments.prediction_under_acceleration
+
+# the 3D tests (skipped automatically when mujoco is absent)
+.venv\Scripts\python.exe -m pytest tests\test_3d_lidar.py -q
+```
+
+`simulation/mujoco_lidar.py` is a drop-in for `simulation/lidar.py`: it
+subclasses it and overrides only `scan`, so the whole closed loop can be moved to
+3D sensing with one line. `MERGE_NOTES.md` records where these files came from
+and what was deliberately not merged.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
@@ -111,6 +134,7 @@ Everything runs on CPU, headless, without ffmpeg (animations use the matplotlib
 | DBSCAN clustering, circle fit, KF tracking, Hungarian association | `perception/tracker.py`, `perception/kalman_filter.py` |
 | method A / B / C switch | `configs/methods.yaml`, `simulation/simulator.py` |
 | human-like target motion (per-segment speed, accel, pause, sway) | `simulation/dynamic_obstacle.py` |
+| 3D geometry + 3D LiDAR (optional) | `simulation/mujoco_scene.py`, `simulation/mujoco_lidar.py` |
 | visible / shadow / frontier / reachable set | `perception/occlusion.py` |
 | braking law `v_max = sqrt(a^2 tau^2 + 2 a d) - a tau` | `planning/risk_model.py` |
 | metrics: success, collision, time, path length, pose error, latency | `experiments/metrics.py` |
