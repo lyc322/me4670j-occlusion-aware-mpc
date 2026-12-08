@@ -98,6 +98,29 @@ What to read first:
 Everything runs on CPU, headless, without ffmpeg (animations use the matplotlib
 `PillowWriter`).
 
+### 3b. Floor-plan learning: procedural houses and NPC routines
+
+`simulation/floorplan.py` generates a roguelike house for every seed - a 4 x 3
+grid of rooms with doorways from a random spanning tree, start and dock in
+different rooms - and an NPC grammar on top of it (commuter, patroller, wanderer,
+loiterer). It emits an ordinary `Scenario`, so the planner, MPC, tracker and risk
+model are untouched.
+
+```powershell
+# train on 8 houses, predict on 4 unseen houses, compare with the two baselines
+.venv\Scripts\python.exe -m experiments.floorplan_npc_learning
+
+# the generator's tests
+.venv\Scripts\python.exe -m unittest tests.test_floorplan -v
+```
+
+On held-out houses the learned routine model predicts the NPC's 2 s future 21 %
+better than "it stays put" and 31 % better than constant velocity; on targets
+whose speed changes, constant velocity degrades to 4.5 m of error and the learned
+model is 3.9x better. Details, including why the archetype classifier is easier
+than it looks and how to wire the model into the controller as a method D, are in
+`FLOORPLAN_NOTES.md`.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
