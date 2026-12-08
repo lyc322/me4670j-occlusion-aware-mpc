@@ -1,0 +1,122 @@
+{
+  "seed": 7,
+  "floors": 2,
+  "heights_m": [
+    0.0,
+    3.0
+  ],
+  "lift": {
+    "xy": [
+      8.524999999999999,
+      6.466666666666667
+    ],
+    "travel_s": 12.0,
+    "energy_wh": 0.0743
+  },
+  "battery": {
+    "capacity_ah": 3.0,
+    "energy_wh": 10.8
+  },
+  "drive": {
+    "mass_kg": 5.0,
+    "idle_watts": 2.0
+  },
+  "runs": [
+    {
+      "level": 0,
+      "policy": "motion",
+      "status": "timeout",
+      "time_to_dock_s": 61.4,
+      "idle_wh": 0.0341,
+      "drive_wh": 0.0027,
+      "episode_time_s": 90.0,
+      "park_distance_cm": 5.02,
+      "path_length_m": 4.1,
+      "planned_length_m": 4.02,
+      "energy_wh": 0.0368,
+      "soc_used": 0.003,
+      "peak_w": 5.5,
+      "mean_w": 2.16,
+      "min_clear_static_m": 0.142,
+      "min_clear_target_m": 1000.0,
+      "solve_ms_mean": 11.16
+    },
+    {
+      "level": 0,
+      "policy": "safe",
+      "status": "docked",
+      "time_to_dock_s": 13.9,
+      "idle_wh": 0.0077,
+      "drive_wh": 0.0028,
+      "episode_time_s": 13.9,
+      "park_distance_cm": 3.35,
+      "path_length_m": 4.46,
+      "planned_length_m": 5.07,
+      "energy_wh": 0.0106,
+      "soc_used": 0.0009,
+      "peak_w": 5.36,
+      "mean_w": 2.72,
+      "min_clear_static_m": 0.194,
+      "min_clear_target_m": 1000.0,
+      "solve_ms_mean": 16.87
+    },
+    {
+      "level": 1,
+      "policy": "motion",
+      "status": "docked",
+      "time_to_dock_s": 20.3,
+      "idle_wh": 0.0113,
+      "drive_wh": 0.0047,
+      "episode_time_s": 20.3,
+      "park_distance_cm": 4.78,
+      "path_length_m": 6.91,
+      "planned_length_m": 6.99,
+      "energy_wh": 0.016,
+      "soc_used": 0.0013,
+      "peak_w": 5.64,
+      "mean_w": 2.83,
+      "min_clear_static_m": 0.005,
+      "min_clear_target_m": 1000.0,
+      "solve_ms_mean": 18.08
+    },
+    {
+      "level": 1,
+      "policy": "safe",
+      "status": "timeout",
+      "time_to_dock_s": 30.7,
+      "idle_wh": 0.0171,
+      "drive_wh": 0.0031,
+      "episode_time_s": 90.0,
+      "park_distance_cm": 4.99,
+      "path_length_m": 7.11,
+      "planned_length_m": 7.41,
+      "energy_wh": 0.0201,
+      "soc_used": 0.0016,
+      "peak_w": 2.66,
+      "mean_w": 2.35,
+      "min_clear_static_m": 0.085,
+      "min_clear_target_m": 1000.0,
+      "solve_ms_mean": 12.04
+    }
+  ],
+  "mission": {
+    "motion": {
+      "floors_wh": [
+        0.0368,
+        0.016
+      ],
+      "lift_wh": 0.0743,
+      "total_wh": 0.1271,
+      "time_s": 93.7
+    },
+    "safe": {
+      "floors_wh": [
+        0.0106,
+        0.0201
+      ],
+      "lift_wh": 0.0743,
+      "total_wh": 0.105,
+      "time_s": 56.6
+    }
+  }
+}

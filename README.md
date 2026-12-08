@@ -143,6 +143,25 @@ whose speed changes, constant velocity degrades to 4.5 m of error and the learne
 model is 3.9x better. Details, including why the archetype classifier is easier
 than it looks and how to wire the model into the controller as a method D, are in
 `FLOORPLAN_NOTES.md`.
+### 3d. Multi-level houses, battery energy, and two policies
+
+`simulation/multilevel.py` stacks generated plans into a house whose floors are
+3 m apart, joined by a lift (a 3 m rise at a sane grade needs ~20 m of run), and
+builds the stacked MuJoCo scene. `simulation/energy.py` is a drive model plus a
+single 18650 lithium-ion cell with a discharge curve and internal resistance, so a
+control sequence becomes watt-hours. `experiments/multilevel_energy.py` drives the
+same controller along two policies - least motion and safest - and prices both.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.multilevel_energy --seed 7
+```
+
+The least-motion route is shorter, but on floor 0 it crawls through a corner for
+61 s and its idle draw costs three times what the driving does; the safe route is
+1 m longer and finishes 40 % sooner for 17 % less energy (0.1050 Wh against
+0.1271 Wh including the lift). Details, and the docking dead band this exposed,
+are in `MULTILEVEL_NOTES.md`.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
