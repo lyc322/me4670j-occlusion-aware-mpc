@@ -1,4 +1,4 @@
-# ME4670J Final Project — Occlusion-Aware MPC Docking
+﻿# ME4670J Final Project 鈥?Occlusion-Aware MPC Docking
 
 [![tests](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml/badge.svg)](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml)
 [![report](https://img.shields.io/badge/report-web%20page-0969da)](https://lyc322.github.io/me4670j-occlusion-aware-mpc/)
@@ -7,7 +7,7 @@
 
 An occlusion-aware model-predictive controller for a differential-drive robot that has to
 dock at a charging station in a 10 m x 8 m indoor map that contains unknown, moving
-obstacles — some of which are *hidden* behind walls until the last moment.
+obstacles 鈥?some of which are *hidden* behind walls until the last moment.
 
 Three controllers are implemented and compared on the same simulator, map, sensor model
 and docking test:
@@ -15,8 +15,8 @@ and docking test:
 | method | obstacle memory | velocity | occlusion reasoning |
 |---|---|---|---|
 | **A** reactive | current LiDAR frame only | frozen at the last observation | none |
-| **B** predictive | 0.6–0.8 s of coasting | Kalman-filter constant velocity | none |
-| **C** occlusion-aware | 0.6–0.8 s of coasting | Kalman-filter constant velocity | blind-corner speed envelope + clearance potential |
+| **B** predictive | 0.6鈥?.8 s of coasting | Kalman-filter constant velocity | none |
+| **C** occlusion-aware | 0.6鈥?.8 s of coasting | Kalman-filter constant velocity | blind-corner speed envelope + clearance potential |
 
 Method **C** is the contribution: on top of B it (i) computes a visibility map of the
 known static map, (ii) turns the occluded free space into a hidden-target reachable set,
@@ -121,6 +121,28 @@ subclasses it and overrides only `scan`, so the whole closed loop can be moved t
 3D sensing with one line. `MERGE_NOTES.md` records where these files came from
 and what was deliberately not merged.
 
+### 3c. Floor-plan learning: procedural houses and NPC routines
+
+`simulation/floorplan.py` generates a roguelike house for every seed - a 4 x 3
+grid of rooms with doorways from a random spanning tree, start and dock in
+different rooms - and an NPC grammar on top of it (commuter, patroller, wanderer,
+loiterer). It emits an ordinary `Scenario`, so the planner, MPC, tracker and risk
+model are untouched.
+
+```powershell
+# train on 8 houses, predict on 4 unseen houses, compare with the two baselines
+.venv\Scripts\python.exe -m experiments.floorplan_npc_learning
+
+# the generator's tests
+.venv\Scripts\python.exe -m unittest tests.test_floorplan -v
+```
+
+On held-out houses the learned routine model predicts the NPC's 2 s future 21 %
+better than "it stays put" and 31 % better than constant velocity; on targets
+whose speed changes, constant velocity degrades to 4.5 m of error and the learned
+model is 3.9x better. Details, including why the archetype classifier is easier
+than it looks and how to wire the model into the controller as a method D, are in
+`FLOORPLAN_NOTES.md`.
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
@@ -148,9 +170,9 @@ Full benchmark: 9 scenarios x 3 methods x 4 encounter phases (90 runs), see
 
 | method | success (dynamic scenes) | collisions | mean time | collision speed |
 |---|---|---|---|---|
-| A reactive | 85.7 % | 4 | 20.1 s | 0.50–0.60 m/s (dodges into the target) |
+| A reactive | 85.7 % | 4 | 20.1 s | 0.50鈥?.60 m/s (dodges into the target) |
 | B predictive | **92.9 %** | 2 | 20.6 s | 0.60 / 0.12 m/s |
-| C occlusion-aware | **92.9 %** | 2 | 26.9 s | **0.05–0.10 m/s (target walked into a stopped robot)** |
+| C occlusion-aware | **92.9 %** | 2 | 26.9 s | **0.05鈥?.10 m/s (target walked into a stopped robot)** |
 
 Targets are *not* ideal constant-velocity walkers: each one has per-segment speeds, a
 trapezoidal acceleration profile, pauses at waypoints and a lateral sway, so the
