@@ -10,3 +10,6 @@ pip install -r requirements-3d.txt
 
 `mujoco` needs no installer and no admin rights, which is the reason it is used
 for the executed 3D run instead of Webots (see `MERGE_NOTES.md`).
+
+# optional: mp4 rendering of the recovery demo (experiments/recovery_demo.py)
+imageio-ffmpeg>=0.4
