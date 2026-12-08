@@ -1,3 +1,29 @@
+> **V2 update (2026-12-08, commit `348e013`, tag `v1-baseline` frozen before it).**
+> This document describes V1. Since it was written the project moved to V2 and the numbers
+> below are superseded by `REPORT_zh.md` §8 (V2):
+>
+> * **fairness**: `coast_frames` is now 6 for both B and C (was 6 / 8);
+> * **randomised, paired benchmark**: 7 dynamic scenarios x 6 random instances x 3 methods
+>   (132 runs; phase ~ U(0,6) s, target speed scaled by U(0.85,1.15), same instance for
+>   every method) with 95 % Wilson intervals and a McNemar test on the discordant pairs;
+> * **V2 outcome**: A 32/42 = 76.2 %, B 38/42 = 90.5 %, C 38/42 = 90.5 % (B vs C paired
+>   4:4, p = 1.00); C costs +6.3 s (+31 %); C wins `corner_fast` 6/6 vs B 3/6 with 0.62 m
+>   clearance vs 0.03 m, and loses `blind_wall1_fast` 2/6 vs 6/6 (no room for its 0.8 m
+>   hold in the guide map's 0.2 m squeeze);
+> * **new metrics**: near-miss time ratio, relative contact speed, slack statistics and the
+>   **end-to-end control cycle** latency - which shows the 10 Hz claim was wrong
+>   (58-89 ms mean, p95 up to 197 ms, 12-14 % of cycles over 100 ms; the solver alone is
+>   20-60 ms depending on the machine's power state);
+> * **3D sensing** (MuJoCo) added and verified exact against the 2D ray caster
+>   (max |dr| = 8.9e-16 m);
+> * **prediction study** fixed (the `speed_up` scenario never accelerated in the window):
+>   on visible samples the constant-velocity rollout is 2.50x better than "stays put" at
+>   constant speed, 1.63x while accelerating, 1.42x while braking and **0.75x (worse) when
+>   the target stops at waypoints**.
+> * **`reach(t)` data flow verified**: the reachable set feeds only the `risk_overlap`
+>   metric, not the controller (the controller uses shadow/frontier geometry + the braking
+>   law). Method D's reachability-driven risk is therefore still future work.
+
 # ME4670J 期末项目：遮挡感知 MPC 自主对接 —— 完整工作总结（供外部评审）
 
 > 本文是给外部评审者（GPT）的自包含说明：不含代码也能看懂做了什么、为什么这样做、结果是什么、
