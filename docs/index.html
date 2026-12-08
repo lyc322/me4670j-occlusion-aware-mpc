@@ -394,7 +394,8 @@ NLP 规模：285 个变量、555 个约束（N = 20）。</p>
 <h3 id="36-n">3.6 求解时延随时域 N 的变化</h3>
 <p><code>python -m experiments.phase1_sweep</code> 扫描 N ∈ {10, 15, 20, 25, 30, 40}，
 结果见 <code>results/fig_phase1_sweep.png</code> 与 <code>results/phase1_sweep.json</code>：求解时间随 N 近似线性增长，
-N = 20 时约 15 ms，N = 40 时仍在 10 Hz 预算内，但终位姿精度对 N 不敏感（均满足 5 cm）。</p>
+N = 20 时求解约 15–30 ms（机器空闲时），N = 40 约 36 ms；终位姿精度对 N 不敏感（均满足 5 cm）。
+注意：<strong>这只是求解器耗时，不是控制周期</strong>——整周期还要加上感知与遮挡分析，见 §8.9。</p>
 <p><img alt="时域扫描" src="img/fig_phase1_sweep.png" /></p>
 <hr />
 <h2 id="4-phase-2">4. Phase 2：静态地图与全局路径</h2>
@@ -1239,7 +1240,9 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
 <p><strong>(5) 结论（修订版）：遮挡感知的收益在"预测不可靠时"才显现。</strong>
 恒定速度目标下 B 已经足够好，C 只买到裕度；目标改成会加减速、会在墙角停顿之后，B 的成功率下降而 C 不变，<code>corner_fast</code> 上首次出现 C 唯一的 4/4。这印证了 8.1b 节的判断：<strong>遮挡感知不是预测的替代品，而是预测失效时的兜底。</strong></p>
 <p><strong>(6) 求解时延。</strong>
-动态场景 15–20 ms（p95 22–45 ms）；静态的两次运行恰好与其它进程争用 CPU，均值 41–60 ms、p95 最高 109 ms，Phase-1 的独立测量则是 19.8 ms / p95 26.2 ms——说明时延对机器负载敏感，但都在 10 Hz 预算附近。C 比 B 多 10–15 %，来自逐拍的速度包络与可达集距离场计算。</p>
+求解均值 19.8–64.6 ms（同代码在不同机器状态下可差 2–3 倍，p95 26–161 ms）。<strong>这只是求解器</strong>：
+整周期（含 LiDAR、跟踪、遮挡分析、风险层）为 58–89 ms 均值、p95 最高 197 ms，12–14 % 的周期超过
+100 ms，<strong>端到端达不到 10 Hz</strong>——详见 §8.9，这也是本项目最重要的一条自我修正。</p>
 <h3 id="86-v2">8.6 随机实例与配对统计（V2 主结果）</h3>
 <p>V1 只跑了 4 个手选相位、单一种子，评审指出"这不是随机 Monte Carlo"。V2 改为<strong>随机实例</strong>
 （<code>Scenario.with_instance</code>，<code>experiments/benchmark.py --instances 6</code>）：每个场景抽 6 个实例，
