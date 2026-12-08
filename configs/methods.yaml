@@ -11,7 +11,7 @@ A:
 B:
   name: Predictive MPC
   use_velocity: true         # constant-velocity prediction from the Kalman filter
-  coast_frames: 6            # 0.6 s of coasting through brief occlusions
+  coast_frames: 6            # 0.6 s of coasting through brief occlusions (B and C identical)
   occlusion: false
   speed_envelope: false
   risk_clearance: false
@@ -19,7 +19,7 @@ B:
 C:
   name: Occlusion-Aware MPC
   use_velocity: true
-  coast_frames: 8
+  coast_frames: 6            # same as B: the coasting window is not part of the C idea
   occlusion: true
   speed_envelope: true       # occlusion-distance speed cap (braking-distance inversion)
   risk_clearance: true       # soft clearance from the hidden-target reachable set

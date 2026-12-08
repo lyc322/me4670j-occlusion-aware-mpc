@@ -19,6 +19,7 @@ used by the benchmark to sample different encounters of the same scene.
 """
 from __future__ import annotations
 
+import zlib
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -65,6 +66,43 @@ class Scenario:
             copy["delay"] = float(spec.get("delay", 0.0)) + float(phase)
             shifted.append(copy)
         clone = Scenario(**{**self.__dict__, "targets": shifted})
+        clone.phase_used = float(phase)
+        clone.instance = -1
+        clone.speed_scale = 1.0
+        return clone
+
+    def with_instance(self, index: int = 0, base_seed: int = 0) -> "Scenario":
+        """A deterministic random instance of this scenario.
+
+        The randomisation follows the protocol of ``Robotics_MPC_Next_Steps.md``
+        (P1): the encounter phase is drawn uniformly from the original 0-6 s window
+        and the target speed profile is scaled by a per-instance factor, so a run is
+        not tied to one hand-picked timing.  Everything else (map, waypoints, sensor,
+        robot) stays fixed, and the *same* instance is used for every method, which is
+        what makes the paired comparison valid.
+
+        The draw is a pure function of ``(scenario name, base_seed, index)`` so the
+        whole experiment is reproducible from the CSV/JSON alone.
+        """
+        if not self.targets:
+            return self
+        seed = (zlib.crc32(self.name.encode("utf-8")) + 1000 * int(base_seed)
+                + int(index)) % (2 ** 32)
+        rng = np.random.default_rng(seed)
+        phase = float(rng.uniform(0.0, 6.0))
+        scale = float(rng.uniform(0.85, 1.15))
+        specs = []
+        for spec in self.targets:
+            copy = dict(spec)
+            copy["delay"] = float(spec.get("delay", 0.0)) + phase
+            if "speeds" in copy:
+                copy["speeds"] = [float(v) * scale for v in copy["speeds"]]
+            copy["speed"] = float(copy.get("speed", 0.5)) * scale
+            specs.append(copy)
+        clone = Scenario(**{**self.__dict__, "targets": specs})
+        clone.phase_used = phase
+        clone.instance = int(index)
+        clone.speed_scale = scale
         return clone
 
     # -------------------------------------------------------------- validation

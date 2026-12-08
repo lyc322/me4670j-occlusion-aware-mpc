@@ -2,9 +2,15 @@
 
 Usage (from the ``code`` directory, with the project venv):
 
-    python -m experiments.benchmark                     # full matrix
+    python -m experiments.benchmark                     # fixed phases 0/2/4/6
+    python -m experiments.benchmark --instances 10      # randomised instances (P1)
     python -m experiments.benchmark --phases 0 3        # fewer encounter phases
     python -m experiments.benchmark --scenarios corner crossing --methods A B C
+
+``--instances N`` draws N random instances per dynamic scenario (sampled encounter
+phase + target-speed scale, see ``Scenario.with_instance``) and runs **every method on
+the same instance**, so the results are paired.  Without the flag the four historical
+phases are used, which is what the V1 numbers were produced with.
 
 The output is ``results/benchmark.json`` (all runs) and ``results/benchmark.csv``
 (aggregated per scenario/method), which ``experiments/plot_results.py`` turns into the
@@ -32,10 +38,13 @@ RESULTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__fil
                            "results")
 
 
-def run_one(scenario, method: str, phase: float, seed: int) -> dict:
-    sim = ClosedLoopSimulator(scenario.with_phase(phase), method=method, seed=seed)
+def run_one(scenario, method: str, seed: int) -> dict:
+    sim = ClosedLoopSimulator(scenario, method=method, seed=seed)
     result = sim.run()
-    result["phase"] = float(phase)
+    result["phase"] = float(getattr(scenario, "phase_used", 0.0))
+    result["instance"] = int(getattr(scenario, "instance", -1))
+    result["speed_scale"] = float(getattr(scenario, "speed_scale", 1.0))
+    result["trial_id"] = f"{scenario.name}#{result['instance']}"
     return result
 
 
@@ -45,6 +54,8 @@ def main(argv=None) -> int:
     parser.add_argument("--scenarios", nargs="+", default=None)
     parser.add_argument("--phases", nargs="+", type=float, default=[0.0, 2.0, 4.0, 6.0])
     parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--instances", type=int, default=0,
+                        help="random instances per dynamic scenario (0 = fixed phases)")
     parser.add_argument("--out", default=os.path.join(RESULTS_DIR, "benchmark.json"))
     args = parser.parse_args(argv)
 
@@ -53,14 +64,22 @@ def main(argv=None) -> int:
     rows: list[dict] = []
     t_start = time.perf_counter()
     for scenario in scenario_list:
-        phases = args.phases if scenario.targets else [0.0]
-        for phase in phases:
+        if not scenario.targets:
+            cases = [scenario]
+        elif args.instances:
+            cases = [scenario.with_instance(i, args.seed) for i in range(args.instances)]
+        else:
+            cases = [scenario.with_phase(p) for p in args.phases]
+        for case in cases:
             for method in args.methods:
                 t0 = time.perf_counter()
-                result = run_one(scenario, method, phase, args.seed)
+                result = run_one(case, method, args.seed)
                 result.pop("frames", None)
                 rows.append(result)
-                print(f"{scenario.name:20s} phase={phase:4.1f} {method}  "
+                label = (f"i={result['instance']:2d} ph={result['phase']:4.1f} "
+                         f"x{result['speed_scale']:.2f}" if args.instances
+                         else f"phase={result['phase']:4.1f}")
+                print(f"{scenario.name:20s} {label} {method}  "
                       f"{result['status']:10s} t={result['time']:6.1f}s "
                       f"clrT={result['min_clear_target']:6.2f} "
                       f"clrS={result['min_clear_static']:5.2f} "

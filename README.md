@@ -1,4 +1,4 @@
-﻿# ME4670J Final Project 鈥?Occlusion-Aware MPC Docking
+# ME4670J Final Project — Occlusion-Aware MPC Docking
 
 [![tests](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml/badge.svg)](https://github.com/lyc322/me4670j-occlusion-aware-mpc/actions/workflows/tests.yml)
 [![report](https://img.shields.io/badge/report-web%20page-0969da)](https://lyc322.github.io/me4670j-occlusion-aware-mpc/)
@@ -7,7 +7,7 @@
 
 An occlusion-aware model-predictive controller for a differential-drive robot that has to
 dock at a charging station in a 10 m x 8 m indoor map that contains unknown, moving
-obstacles 鈥?some of which are *hidden* behind walls until the last moment.
+obstacles — some of which are *hidden* behind walls until the last moment.
 
 Three controllers are implemented and compared on the same simulator, map, sensor model
 and docking test:
@@ -15,8 +15,8 @@ and docking test:
 | method | obstacle memory | velocity | occlusion reasoning |
 |---|---|---|---|
 | **A** reactive | current LiDAR frame only | frozen at the last observation | none |
-| **B** predictive | 0.6鈥?.8 s of coasting | Kalman-filter constant velocity | none |
-| **C** occlusion-aware | 0.6鈥?.8 s of coasting | Kalman-filter constant velocity | blind-corner speed envelope + clearance potential |
+| **B** predictive | 0.6–0.8 s of coasting | Kalman-filter constant velocity | none |
+| **C** occlusion-aware | 0.6–0.8 s of coasting | Kalman-filter constant velocity | blind-corner speed envelope + clearance potential |
 
 Method **C** is the contribution: on top of B it (i) computes a visibility map of the
 known static map, (ii) turns the occluded free space into a hidden-target reachable set,
@@ -184,28 +184,38 @@ are in `MULTILEVEL_NOTES.md`.
 
 ## 5. Results at a glance
 
-Full benchmark: 9 scenarios x 3 methods x 4 encounter phases (90 runs), see
-`REPORT_zh.md` for the analysis and `results/benchmark.csv` for every number.
+Two experiment versions are reported:
 
-| method | success (dynamic scenes) | collisions | mean time | collision speed |
-|---|---|---|---|---|
-| A reactive | 85.7 % | 4 | 20.1 s | 0.50鈥?.60 m/s (dodges into the target) |
-| B predictive | **92.9 %** | 2 | 20.6 s | 0.60 / 0.12 m/s |
-| C occlusion-aware | **92.9 %** | 2 | 26.9 s | **0.05鈥?.10 m/s (target walked into a stopped robot)** |
+* **V1** (`git tag v1-baseline`): 9 scenarios x 4 hand-picked encounter phases = 90 runs, one seed.
+  Historical baseline; numbers in `results/benchmark.json` (not committed) and in the report.
+* **V2** (main result): 7 dynamic scenarios x **6 random instances** x 3 methods = 132 runs, with the
+  encounter phase drawn from U(0,6) s and the target speed scaled by U(0.85,1.15); every method runs
+  on the **same instance**, so the comparison is paired. `results/benchmark_random.{json,csv}`.
 
-Targets are *not* ideal constant-velocity walkers: each one has per-segment speeds, a
-trapezoidal acceleration profile, pauses at waypoints and a lateral sway, so the
-constant-velocity prediction used by B is genuinely wrong part of the time.
+Dynamic aggregate, V2 (42 runs per method, 95 % Wilson interval):
 
-Take-aways:
+| method | docking success | collisions | mean time | median clearance | failure mode |
+|---|---|---|---|---|---|
+| A reactive | 32/42 = 76.2 % [61.5, 86.5] | 10 | 19.4 s | 0.69 m | all at 0.55-0.60 m/s (dodges into the target) |
+| B predictive | 38/42 = 90.5 % [77.9, 96.2] | 4 | 20.2 s | 0.69 m | 2 at 0.60 m/s, 2 while stopped |
+| C occlusion-aware | 38/42 = 90.5 % [77.9, 96.2] | 4 | 27.5 s | 0.74 m | **all while stopped (0.05 m/s): the target walks into it** |
 
-* freezing the obstacle position (A) makes the robot dodge *where the target was*:
-  all 4 of its collisions happen at 0.5-0.6 m/s;
-* with constant-velocity targets B was already at 96.4 %; with accelerating/pausing
-  targets it drops to 92.9 % and only 2/4 in the tightest L-corner scene;
-* the occlusion layer (C) is the only method that passes `corner_fast` 4/4, with a
-  0.64 m clearance instead of 0.08 m, for ~1.3x completion time. Its two collisions
-  both happen while the robot is stopped and the non-cooperative target walks into it.
+Paired (same instance): A->B 3 vs 9 discordant (p = 0.15), **B->C 4 vs 4 (p = 1.00, +6.3 s)**.
+
+Per scenario the two predictive methods are complementary: on the L-corner scenes C is the only one
+that passes `corner_fast` 6/6 (B 3/6, A 2/6) with 0.62 m clearance instead of 0.03 m, while on the
+guide map's 0.2 m squeeze (`blind_wall1_fast`) C gets 2/6 and A/B get 6/6 - the fixed 0.8 m hold
+point does not fit in that corridor. See `REPORT_zh.md` §8.6.
+
+Two extras, both additive:
+
+* **3D sensing** (MuJoCo): the same map as extruded 3D geometry, rays cast in 3D. Agreement with the
+  2D ray caster is exact (max |dr| = 8.9e-16 m) and the 3D closed loop reproduces the 2D result run
+  for run (`experiments/phase6_3d.py`, `results/phase6_3d.md`).
+* **Prediction under acceleration**: on *visible* samples the constant-velocity rollout is 2.50x
+  better than "assume it stays put" on a constant-speed target, 1.63x on an accelerating one,
+  1.42x on a braking one, and **0.75x (worse) when the target stops at waypoints**
+  (`experiments/prediction_under_acceleration.py`).
 
 Demo animation of method C in the L-corner scene: `results/corner_C.gif`.
 

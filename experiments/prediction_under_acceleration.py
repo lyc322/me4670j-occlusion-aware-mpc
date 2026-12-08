@@ -1,22 +1,30 @@
 """What a constant-velocity predictor costs on targets that change speed.
 
 The benchmark's targets are mostly constant-speed, which flatters a
-constant-velocity Kalman rollout.  The repository already supports variable-speed
-targets (``target(..., speeds=[...], accel=..., pause=...)``); this script
-measures what that does to the prediction, rather than assuming.
+constant-velocity Kalman rollout.  The repository supports variable-speed targets
+(``target(..., speeds=[...], accel=..., pause=...)``); this script measures what
+that does to the prediction, rather than assuming.
 
-For each scenario it runs method B with frame recording and, at every step where
-a track exists, compares two predictions of where the target will be ``HORIZON``
+For each scenario it runs method B with frame recording and, at every step where a
+track exists, compares two predictions of where the target will be ``HORIZON``
 seconds later:
 
 * the controller's rollout, ``pos + vel * HORIZON``;
 * the trivial baseline, "it stays where it is".
 
-The truth comes from the target schedule.  A constant-speed reference scenario is
-measured the same way, so the numbers are comparable.
+Two design choices make the number mean what it claims (both were added after a
+first version of this study, see ``MERGE_NOTES.md``):
 
-    python experiments/prediction_under_acceleration.py
-    python experiments/prediction_under_acceleration.py --3d     # measure on 3D ranges
+* the ``speed_up`` scenario is tuned so that the acceleration actually happens
+  *inside* the episode - the first version crawled for 21 s and the robot docked
+  after 18 s, so the "accelerating" case was never measured;
+* samples where the target is **not visible** from the robot are reported
+  separately.  There the Kalman filter is coasting with no measurements and its
+  error says nothing about prediction under acceleration; it is really the cost
+  of driving blind.
+
+    python -m experiments.prediction_under_acceleration
+    python -m experiments.prediction_under_acceleration --3d     # measure on 3D ranges
 
 Outputs ``results/prediction_under_acceleration.{json,md,png}``.
 """
@@ -30,6 +38,11 @@ import numpy as np
 
 from experiments import scenarios
 from simulation.simulator import ClosedLoopSimulator
+
+RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
+HORIZON = 2.0          # s, the MPC look-ahead used by methods B and C
+METHODS = ("A", "B", "C")
+SETTLE = 0.6           # s, drop the first samples of a track (KF initialisation)
 
 
 def markdown_table(rows, columns, digits=2):
@@ -48,17 +61,14 @@ def markdown_table(rows, columns, digits=2):
         body.append("| " + " | ".join(cells) + " |")
     return "\n".join([header, sep, *body])
 
-RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
-HORIZON = 2.0          # s, the MPC look-ahead used by methods B and C
-METHODS = ("A", "B", "C")
-
 
 def variable_speed_scenarios():
     """Four targets on the same lane: constant, accelerating, braking, stopping.
 
     The lane is the one ``scenarios.blind_wall1`` uses - it rounds the wall tip into
     the robot's path, so every variant produces a real encounter and the four runs
-    are comparable.
+    are comparable.  ``speed_up`` starts at 0.30 m/s so that the 0.30 -> 0.85 jump
+    happens around t = 8 s, while the robot is still driving (episode ~18 s).
     """
     lane = [[2.4, 5.2], [3.1, 3.5], [3.6, 2.65], [5.0, 3.10], [6.2, 2.8]]
     out = []
@@ -70,9 +80,9 @@ def variable_speed_scenarios():
     out.append(sc)
 
     sc = scenarios.Scenario(name="speed_up",
-                            description="target creeps, then accelerates into the robot's path")
-    sc.targets = [scenarios.target(lane, speed=0.10, mode="stop", delay=3.0,
-                                   name="speed_up", speeds=[0.10, 0.10, 0.80, 0.80],
+                            description="target creeps at 0.30 m/s, then accelerates to 0.85")
+    sc.targets = [scenarios.target(lane, speed=0.30, mode="stop", delay=3.0,
+                                   name="speed_up", speeds=[0.30, 0.85, 0.85, 0.85],
                                    accel=0.60)]
     out.append(sc)
 
@@ -92,7 +102,7 @@ def variable_speed_scenarios():
 
 
 def truth_state(sim, t, dt=0.05):
-    """Target states at time ``t`` with velocities (their API returns pos)."""
+    """Target states at time ``t`` with velocities."""
     before = {row["name"]: np.asarray(row["pos"], float)
               for row in sim.targets.truth(t - dt)}
     after = {row["name"]: np.asarray(row["pos"], float)
@@ -109,6 +119,25 @@ def truth_state(sim, t, dt=0.05):
     return out
 
 
+def is_visible(sim, robot_xy, target_xy, target_radius):
+    """Would the LiDAR see the target from this pose?  Range + static occlusion."""
+    robot_xy = np.asarray(robot_xy, float)
+    target_xy = np.asarray(target_xy, float)
+    delta = target_xy - robot_xy
+    distance = float(np.linalg.norm(delta))
+    max_range = float(getattr(sim.lidar, "max_range", 3.0))
+    if distance > max_range - 0.02 or distance < 1e-6:
+        return False
+    u = delta / distance
+    # the near wall of a target standing next to a wall is fine; only the free space
+    # between the two matters, so stop one target radius before the centre
+    limit = max(distance - float(target_radius) - 0.02, 0.05)
+    for step in np.arange(0.05, limit, 0.02):
+        if not sim.world.is_static_free(robot_xy + u * step, 0.0):
+            return False
+    return True
+
+
 def measure(scenario, use_3d=False, seed=0):
     sim = ClosedLoopSimulator(scenario, method="B", seed=seed, record=True)
     if use_3d:
@@ -117,6 +146,7 @@ def measure(scenario, use_3d=False, seed=0):
                                 sim.cfg["robot"]["robot_radius"])
     result = sim.run()
     rows = []
+    first_seen = {}
     for frame in result.get("frames", []):
         tracks = np.asarray(frame["tracks"], dtype=float).reshape(-1, 4)
         if not len(tracks):
@@ -124,55 +154,69 @@ def measure(scenario, use_3d=False, seed=0):
         t = float(frame["t"])
         now = truth_state(sim, t)
         future = {row["name"]: row["pos"] for row in truth_state(sim, t + HORIZON)}
+        pose = np.asarray(frame["pose"], float)
         for track in tracks:
             pos, vel = track[:2], track[2:]
-            # associate to the nearest true target at this instant
             if not now:
                 continue
             nearest = min(now, key=lambda row: float(np.linalg.norm(row["pos"] - pos)))
             if float(np.linalg.norm(nearest["pos"] - pos)) > 0.6:
                 continue
-            if nearest["name"] not in future:
+            name = nearest["name"]
+            if name not in future:
                 continue
-            truth_future = future[nearest["name"]]
+            first_seen.setdefault(name, t)
+            if t - first_seen[name] < SETTLE:      # skip the filter transient
+                continue
             rows.append({
                 "t": t,
+                "name": name,
+                "observed": bool(is_visible(sim, pose[:2], nearest["pos"],
+                                            sim.cfg["robot"]["target_radius"])),
                 "speed_truth": float(np.linalg.norm(nearest["vel"])),
                 "speed_est": float(np.linalg.norm(vel)),
-                "pred_error": float(np.linalg.norm(pos + vel * HORIZON - truth_future)),
-                "frozen_error": float(np.linalg.norm(pos - truth_future)),
+                "pred_error": float(np.linalg.norm(pos + vel * HORIZON - future[name])),
+                "frozen_error": float(np.linalg.norm(pos - future[name])),
             })
     return rows, result
 
 
-def summarise(rows):
-    if not rows:
-        return {}
+def _stats(rows):
     pred = np.array([r["pred_error"] for r in rows])
     frozen = np.array([r["frozen_error"] for r in rows])
     speed_truth = np.array([r["speed_truth"] for r in rows])
     speed_est = np.array([r["speed_est"] for r in rows])
-    changing = np.abs(np.gradient(speed_truth, [r["t"] for r in rows])) > 0.02
     return {
         "samples": len(rows),
         "speed_rmse_mps": round(float(np.sqrt(np.mean((speed_est - speed_truth) ** 2))), 3),
         "pred_mean_cm": round(float(pred.mean()) * 100, 2),
+        "pred_median_cm": round(float(np.median(pred)) * 100, 2),
         "pred_p95_cm": round(float(np.percentile(pred, 95)) * 100, 2),
-        "pred_worst_cm": round(float(pred.max()) * 100, 2),
         "frozen_mean_cm": round(float(frozen.mean()) * 100, 2),
         "gain_vs_frozen": round(float(frozen.mean() / max(pred.mean(), 1e-6)), 2),
-        "steps_changing_speed": int(changing.sum()),
     }
 
 
-def closed_loop(scenario, phases=(0.0, 2.0, 4.0)):
-    """A/B/C over several encounter phases, because one phase can miss the target.
+def summarise(rows):
+    """All samples, plus the split that the claim actually needs."""
+    if not rows:
+        return {}
+    out = _stats(rows)
+    observed = [r for r in rows if r["observed"]]
+    occluded = [r for r in rows if not r["observed"]]
+    out["observed_share"] = round(len(observed) / len(rows), 2)
+    for tag, subset in (("vis", observed), ("occ", occluded)):
+        if subset:
+            s = _stats(subset)
+            for key, value in s.items():
+                out[f"{key}_{tag}"] = value
+        else:
+            out[f"samples_{tag}"] = 0
+    return out
 
-    A slow-starting target may not be in the robot's way at phase 0; sampling the
-    encounter phase is what ``experiments/benchmark.py`` does for the main matrix,
-    and it matters here because a target that changes speed also changes *when* it
-    arrives.
-    """
+
+def closed_loop(scenario, phases=(0.0, 2.0, 4.0)):
+    """A/B/C over several encounter phases, because one phase can miss the target."""
     rows = []
     for method in METHODS:
         outcomes = []
@@ -203,6 +247,7 @@ def plot(scenario_name, rows, out_path):
     est = np.array([r["speed_est"] for r in rows])
     pred = np.array([r["pred_error"] for r in rows]) * 100
     frozen = np.array([r["frozen_error"] for r in rows]) * 100
+    occluded = np.array([not r["observed"] for r in rows])
     changing = np.abs(np.gradient(truth, t)) > 0.02
 
     fig, axes = plt.subplots(2, 1, figsize=(9.6, 6.4), sharex=True)
@@ -211,9 +256,11 @@ def plot(scenario_name, rows, out_path):
     ax.plot(t, est, lw=1.6, ls="--", color="#bf3989", label="Kalman speed estimate")
     ax.fill_between(t, 0, max(truth.max(), est.max()) * 1.1, where=changing,
                     color="#cf222e", alpha=0.10, label="speed is changing")
+    ax.fill_between(t, 0, max(truth.max(), est.max()) * 1.1, where=occluded,
+                    color="#57606a", alpha=0.12, label="target not visible (coasting)")
     ax.set_ylabel("speed (m/s)")
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, loc="upper right")
+    ax.legend(fontsize=7, loc="upper left", ncol=2)
     ax.set_title(f"{scenario_name}: Kalman velocity lags a changing speed", fontsize=10)
 
     ax = axes[1]
@@ -223,10 +270,12 @@ def plot(scenario_name, rows, out_path):
             label="'it stays where it is' baseline")
     ax.fill_between(t, 0, max(pred.max(), frozen.max()) * 1.05, where=changing,
                     color="#cf222e", alpha=0.10)
+    ax.fill_between(t, 0, max(pred.max(), frozen.max()) * 1.05, where=occluded,
+                    color="#57606a", alpha=0.12)
     ax.set_xlabel("time (s)")
     ax.set_ylabel("prediction error (cm)")
     ax.grid(alpha=0.25)
-    ax.legend(fontsize=8, loc="upper right")
+    ax.legend(fontsize=8, loc="upper left")
     fig.tight_layout()
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(out_path, dpi=140)
@@ -254,11 +303,15 @@ def main(argv=None) -> int:
         stats["status"] = result["status"]
         stats["min_clear_m"] = round(result["min_clear_target"], 3)
         summary.append(stats)
-        print(f"  {scenario.name:14s} {stats['kind']:15s} samples={stats['samples']:4d} "
-              f"speed RMSE {stats['speed_rmse_mps']:.3f} m/s  const-vel "
-              f"{stats['pred_mean_cm']:6.2f} cm  frozen {stats['frozen_mean_cm']:6.2f} cm "
-              f"gain x{stats['gain_vs_frozen']:4.2f}  status {result['status']} "
-              f"clear {stats['min_clear_m']}")
+        print(f"  {scenario.name:14s} samples={stats['samples']:4d} "
+              f"(vis {stats.get('samples_vis', 0):3d} / occ {stats.get('samples_occ', 0):3d})  "
+              f"RMSE {stats['speed_rmse_mps']:.3f} m/s  "
+              f"const-vel {stats['pred_mean_cm']:6.2f} cm  "
+              f"frozen {stats['frozen_mean_cm']:6.2f} cm  gain x{stats['gain_vs_frozen']:4.2f}  "
+              f"[visible only: {stats.get('pred_mean_cm_vis', float('nan')):6.2f} vs "
+              f"{stats.get('frozen_mean_cm_vis', float('nan')):6.2f} cm, "
+              f"gain x{stats.get('gain_vs_frozen_vis', float('nan')):4.2f}]  "
+              f"status {result['status']}", flush=True)
         if scenario.name == "speed_up":
             plot(scenario.name, rows, RESULTS / "fig_prediction_acceleration.png")
 
@@ -268,15 +321,28 @@ def main(argv=None) -> int:
 
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "prediction_under_acceleration.json").write_text(
-        json.dumps({"prediction": summary, "closed_loop": loop_rows}, indent=2),
+        json.dumps({"prediction": summary, "closed_loop": loop_rows, "settle_s": SETTLE},
+                   indent=2, ensure_ascii=False),
         encoding="utf-8")
 
-    pred_table = markdown_table(summary, columns=[
-        ("scenario", "scenario"), ("kind", "target"),
-        ("samples", "samples"), ("speed_rmse_mps", "speed RMSE [m/s]"),
-        ("pred_mean_cm", "const-vel 2 s error [cm]"),
-        ("pred_p95_cm", "p95 [cm]"), ("frozen_mean_cm", "frozen 2 s error [cm]"),
-        ("gain_vs_frozen", "gain x"), ("steps_changing_speed", "changing steps"),
+    all_table = markdown_table(summary, columns=[
+        ("scenario", "scenario"), ("kind", "target"), ("samples", "samples"),
+        ("observed_share", "visible share"),
+        ("speed_rmse_mps", "speed RMSE [m/s]"),
+        ("pred_mean_cm", "const-vel mean [cm]"), ("pred_p95_cm", "p95 [cm]"),
+        ("frozen_mean_cm", "frozen mean [cm]"), ("gain_vs_frozen", "gain x"),
+    ])
+    vis_table = markdown_table(summary, columns=[
+        ("scenario", "scenario"), ("samples_vis", "visible samples"),
+        ("speed_rmse_mps_vis", "speed RMSE [m/s]"),
+        ("pred_mean_cm_vis", "const-vel mean [cm]"), ("pred_median_cm_vis", "median [cm]"),
+        ("pred_p95_cm_vis", "p95 [cm]"),
+        ("frozen_mean_cm_vis", "frozen mean [cm]"), ("gain_vs_frozen_vis", "gain x"),
+    ])
+    occ_table = markdown_table(summary, columns=[
+        ("scenario", "scenario"), ("samples_occ", "occluded samples"),
+        ("pred_mean_cm_occ", "const-vel mean [cm]"),
+        ("frozen_mean_cm_occ", "frozen mean [cm]"), ("gain_vs_frozen_occ", "gain x"),
     ])
     loop_table = markdown_table(loop_rows, columns=[
         ("scenario", "scenario"), ("method", "method"), ("trials", "phases"),
@@ -288,10 +354,15 @@ def main(argv=None) -> int:
         "# Prediction cost on variable-speed targets\n\n"
         f"Method B's {HORIZON:.0f} s constant-velocity rollout against the truth, on targets\n"
         "that change speed, with a constant-speed scenario measured the same way as a\n"
-        "reference.\n\n"
-        "## Prediction\n\n" + pred_table
+        "reference.  The first `0.6 s` of every track is dropped (Kalman initialisation),\n"
+        "and samples are split by whether the target is actually **visible** from the\n"
+        "robot: while it is occluded the filter is coasting, so its error measures the cost\n"
+        "of driving blind, not the cost of prediction.\n\n"
+        "## All samples\n\n" + all_table
+        + "\n## Only samples where the target is visible (the prediction claim)\n\n" + vis_table
+        + "\n## Only samples where the target is occluded (coasting, not prediction)\n\n" + occ_table
         + "\n## Closed loop on the variable-speed scenarios\n\n" + loop_table
-        + "\nFigure: `results/fig_prediction_acceleration.png`.\n",
+        + "\nFigure: `results/fig_prediction_acceleration.png` (shaded band = target occluded).\n",
         encoding="utf-8")
     print(f"wrote {RESULTS / 'prediction_under_acceleration.json'}")
     print(f"wrote {RESULTS / 'prediction_under_acceleration.md'}")
