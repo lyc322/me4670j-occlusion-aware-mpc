@@ -23,3 +23,24 @@ C:
   occlusion: true
   speed_envelope: true       # occlusion-distance speed cap (braking-distance inversion)
   risk_clearance: true       # soft clearance from the hidden-target reachable set
+
+# ---------------------------------------------------------------------------
+# D1 (V2 extension): "adaptive commit" variant of C.
+# Three separately switchable changes, all of them motivated by the traced failure
+# of C in blind_wall1_fast (the robot stalls at 0.05 m/s in front of a target that
+# closes from behind and is then hit):
+#   min_vcap            a true stop is allowed (C can never go below 0.05 m/s)
+#   directional_block   only a target *ahead* along the path blocks the commit;
+#                       a target behind must not disable it
+#   escape_commit       if something closes from behind, commit (drive away)
+D:
+  name: Adaptive Occlusion-Aware MPC (D1)
+  use_velocity: true
+  coast_frames: 6
+  occlusion: true
+  speed_envelope: true
+  risk_clearance: true
+  min_vcap: 0.0              # allow the envelope to stop the robot completely
+  directional_block: true    # a target behind does not block the commit
+  escape_commit: false       # dashing away does not work when the target is faster
+  yield_offset: false        # tested: pulling 1.2 m aside on detection did not help (see report)

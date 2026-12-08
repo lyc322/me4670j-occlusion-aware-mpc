@@ -143,28 +143,32 @@ and what was deliberately not merged.
 
 ## 5. Results at a glance
 
-Two experiment versions are reported:
+Three experiment versions are reported (the report is the source of truth):
 
-* **V1** (`git tag v1-baseline`): 9 scenarios x 4 hand-picked encounter phases = 90 runs, one seed.
-  Historical baseline; numbers in `results/benchmark.json` (not committed) and in the report.
-* **V2** (main result): 7 dynamic scenarios x **6 random instances** x 3 methods = 132 runs, with the
-  encounter phase drawn from U(0,6) s and the target speed scaled by U(0.85,1.15); every method runs
-  on the **same instance**, so the comparison is paired. `results/benchmark_random.{json,csv}`.
+* **V1** (`git tag v1-baseline`): 9 scenarios x 4 hand-picked phases = 90 runs.
+* **V2**: 7 dynamic scenarios x 6 random instances = 132 runs, paired A/B/C.
+* **V3 (main result)**: 9 dynamic scenarios (**7 tuning + 2 unseen maps**) x **20 random instances**
+  x 3 controllers = 546 runs. Encounter phase ~ U(0,6) s, target speed scaled by U(0.85,1.15);
+  every method runs on the **same instance**, so the comparison is paired.
+  `results/benchmark_random.{json,csv}`.
 
-Dynamic aggregate, V2 (42 runs per method, 95 % Wilson interval):
+Dynamic aggregate, V3 (180 runs per method, 95 % Wilson interval):
 
-| method | docking success | collisions | mean time | median clearance | failure mode |
+| method | docking success | collisions | mean time | median clearance | p5 clearance |
 |---|---|---|---|---|---|
-| A reactive | 32/42 = 76.2 % [61.5, 86.5] | 10 | 19.4 s | 0.69 m | all at 0.55-0.60 m/s (dodges into the target) |
-| B predictive | 38/42 = 90.5 % [77.9, 96.2] | 4 | 20.2 s | 0.69 m | 2 at 0.60 m/s, 2 while stopped |
-| C occlusion-aware | 38/42 = 90.5 % [77.9, 96.2] | 4 | 27.5 s | 0.74 m | **all while stopped (0.05 m/s): the target walks into it** |
+| A reactive | 137/180 = **76.1 %** [69.4, 81.8] | 43 | 19.2 s | 0.50 m | -0.03 m |
+| B predictive | 168/180 = **93.3 %** [88.7, 96.1] | 12 | 20.1 s | 0.50 m | -0.01 m |
+| C occlusion-aware | 165/180 = **91.7 %** [86.7, 94.9] | 15 | 26.3 s | 0.55 m | -0.01 m |
 
-Paired (same instance): A->B 3 vs 9 discordant (p = 0.15), **B->C 4 vs 4 (p = 1.00, +6.3 s)**.
+Paired on the same instances (180 pairs): A->B 6 vs 37 discordant (**p < 0.001**),
+**B->C 15 vs 12 (p = 0.70, +5.4 s)**, A->C 15 vs 43 (p < 0.001).
 
-Per scenario the two predictive methods are complementary: on the L-corner scenes C is the only one
-that passes `corner_fast` 6/6 (B 3/6, A 2/6) with 0.62 m clearance instead of 0.03 m, while on the
-guide map's 0.2 m squeeze (`blind_wall1_fast`) C gets 2/6 and A/B get 6/6 - the fixed 0.8 m hold
-point does not fit in that corridor. See `REPORT_zh.md` §8.6.
+What that means, in one paragraph: prediction is the only statistically significant improvement;
+the occlusion layer does **not** beat the predictor on success rate, but it dominates the L-corner
+scenes (100 % vs 65-95 % with 3-6x the clearance) and it loses where the corridor leaves no room
+to hold - `blind_wall1_fast` (55 % vs 100 %) and the unseen doorway map (80 % vs 100 %).
+Adding **D1** (true stop + directional commit gating, `configs/methods.yaml`) fixes part of that:
+on the traced failure instance D docks where C collides (`tests/test_adaptive.py`).
 
 Two extras, both additive:
 

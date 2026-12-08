@@ -101,7 +101,8 @@ footer { margin-top:4em; padding-top:1.2em; border-top:1px solid var(--line);
 <li><a href="#83">8.3 指标</a></li>
 <li><a href="#84-v1-4">8.4 结果总表（V1：固定 4 相位，历史基线）</a></li>
 <li><a href="#85">8.5 结果分析</a></li>
-<li><a href="#86-v2">8.6 随机实例与配对统计（V2 主结果）</a></li>
+<li><a href="#86">8.6 随机实例与配对统计（主结果）</a></li>
+<li><a href="#86b-d1v2">8.6b D1：把"固定保持点"换成"自适应通行"（V2 方法扩展）</a></li>
 <li><a href="#87-mujoco">8.7 三维传感（MuJoCo）</a></li>
 <li><a href="#88">8.8 匀速预测在变速目标上的代价</a></li>
 <li><a href="#89-10-hz">8.9 端到端控制周期时延（对 10 Hz 的诚实评估）</a></li>
@@ -129,47 +130,55 @@ footer { margin-top:4em; padding-top:1.2em; border-top:1px solid var(--line);
 <li><strong>方法 C（遮挡感知，贡献点）</strong>：在 B 之上增加基于已知静态地图的可见性分析（可见 / 遮挡 / 出现前沿 /
   隐藏目标可达集），用制动力反解得到<strong>逐预测步的速度包络</strong>，并叠加一个把预测轨迹推离盲区的间隙势场。</li>
 </ul>
-<p>实验分两版：<strong>V1</strong>（9 场景 × 4 个手选相位 = 90 次，单一种子，作为历史基线，git tag <code>v1-baseline</code>）
-与 <strong>V2</strong>（7 个动态场景 × <strong>6 个随机实例</strong> × 3 方法 = 132 次；相位 $U(0,6)$ s、目标速度整体缩放
-$U(0.85,1.15)$，三方法在同一实例上配对）。V2 主结果：</p>
+<p>实验分三版：<strong>V1</strong>（9 场景 × 4 个手选相位 = 90 次，历史基线，git tag <code>v1-baseline</code>）、
+<strong>V2</strong>（7 场景 × 6 随机实例 = 132 次）、<strong>V3（主结果）</strong>：9 个动态场景（含 <strong>2 张从未参与调参</strong>的地图）
+× <strong>20 个随机实例</strong> × 3 方法 = 546 次运行；相位 $U(0,6)$ s、目标速度整体缩放 $U(0.85,1.15)$，
+三方法在同一实例上配对，附 95 % Wilson 区间与 McNemar 精确检验。</p>
 <table>
 <thead>
 <tr>
 <th>方法</th>
-<th>成功率（95 % CI）</th>
+<th>成功率（180 次，95 % CI）</th>
 <th>碰撞</th>
 <th>平均时间</th>
-<th>失效模式</th>
+<th>间隙中位数</th>
+<th>间隙 p5</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>A 反应式</td>
-<td>76.2 % [61.5, 86.5]</td>
-<td>10</td>
-<td>19.4 s</td>
-<td>10 次全部在 0.55–0.60 m/s（决策错误）</td>
+<td>76.1 % [69.4, 81.8]</td>
+<td>43</td>
+<td>19.2 s</td>
+<td>0.50 m</td>
+<td>-0.03</td>
 </tr>
 <tr>
 <td>B 预测式</td>
-<td>90.5 % [77.9, 96.2]</td>
-<td>4</td>
-<td>20.2 s</td>
-<td>2 次高速（0.60 m/s）、2 次停住被撞</td>
+<td><strong>93.3 %</strong> [88.7, 96.1]</td>
+<td>12</td>
+<td>20.1 s</td>
+<td>0.50 m</td>
+<td>-0.01</td>
 </tr>
 <tr>
 <td>C 遮挡感知</td>
-<td>90.5 % [77.9, 96.2]</td>
-<td>4</td>
-<td>27.5 s</td>
-<td><strong>4 次全部是停住（0.05 m/s）被目标撞</strong></td>
+<td>91.7 % [86.7, 94.9]</td>
+<td>15</td>
+<td>26.3 s</td>
+<td>0.55 m</td>
+<td>-0.01</td>
 </tr>
 </tbody>
 </table>
-<p>B vs C 配对 4:4（p = 1.00），C 平均多花 <strong>6.3 s（+31 %）</strong>。C 在 L 型盲角 <code>corner_fast</code> 拿到 <strong>6/6</strong>
-（B 3/6）且最小间隙 <strong>0.62 m</strong>（B 0.03 m），却在指南地图 0.2 m 挤压走廊 <code>blind_wall1_fast</code> 只有
-<strong>2/6</strong>（B 6/6）——固定 0.8 m 保持点的收益与代价都取决于"有没有空间退后观察"。
-三维部分（MuJoCo）与 2D 测距精确等价（max|Δr| = 8.9e-16 m）；匀速预测在加速目标上仍有效但
+<p>配对：<strong>A→B 6:37（p &lt; 0.001）</strong>，这是唯一统计显著的改进；<strong>B↔C 15:12（p = 0.70）</strong>，C 多花
+5.4 s；A→C 15:43（p &lt; 0.001）。C 在三个 L 型盲角场景是唯一 100 % 的方法（B 65–95 %，间隙
+0.26–0.65 m vs 0.09–0.11 m），但在"贴脸"几何里明显更差：<code>blind_wall1_fast</code> 55 %（B 100 %）、
+<strong>未参与调参的门洞地图 80 %（A/B 100 %）</strong>。15 次碰撞仍以"停住被目标撞"为主。
+据此实现的 <strong>D1</strong>（允许真正停车 + 只在目标位于<strong>前方</strong>时阻止通行）在追溯到的失败实例上
+把碰撞变为成功（<code>tests/test_adaptive.py</code> 是回归测试）。</p>
+<p>三维部分（MuJoCo）与 2D 测距精确等价（max|Δr| = 8.9e-16 m）；匀速预测在加速目标上仍有效但
 增益从 2.5× 掉到 1.6×，在"拐点停车"目标上比"假设不动"更差（0.75×）；端到端控制周期 58–89 ms
 （p95 最高 197 ms），<strong>达不到 10 Hz</strong>。
 因此本文的结论是：<strong>遮挡感知不是预测的替代品，而是预测失效时的兜底</strong>——它买的是裕度，不是无条件的安全。</p>
@@ -1243,80 +1252,83 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
 求解均值 19.8–64.6 ms（同代码在不同机器状态下可差 2–3 倍，p95 26–161 ms）。<strong>这只是求解器</strong>：
 整周期（含 LiDAR、跟踪、遮挡分析、风险层）为 58–89 ms 均值、p95 最高 197 ms，12–14 % 的周期超过
 100 ms，<strong>端到端达不到 10 Hz</strong>——详见 §8.9，这也是本项目最重要的一条自我修正。</p>
-<h3 id="86-v2">8.6 随机实例与配对统计（V2 主结果）</h3>
-<p>V1 只跑了 4 个手选相位、单一种子，评审指出"这不是随机 Monte Carlo"。V2 改为<strong>随机实例</strong>
-（<code>Scenario.with_instance</code>，<code>experiments/benchmark.py --instances 6</code>）：每个场景抽 6 个实例，
-每个实例独立采样</p>
+<h3 id="86">8.6 随机实例与配对统计（主结果）</h3>
+<p>每一版都只跑 4 个手选相位曾被评审指出"不是随机 Monte Carlo"。现在的主结果是<strong>随机实例 + 配对</strong>：</p>
 <ul>
-<li>出现相位 $\phi \sim U(0, 6)$ s；</li>
-<li>目标速度整体缩放 $\kappa \sim U(0.85, 1.15)$（同实例内所有目标同一因子）。</li>
+<li>9 个动态场景（7 个调参场景 + 2 张<strong>从未参与调参</strong>的地图）× <strong>20 个随机实例</strong> × 3 方法 = 540 次，
+  加 6 次静态 = <strong>546 次运行</strong>（约 1.9 h）。</li>
+<li>每个实例独立采样出现相位 $\phi \sim U(0,6)$ s 与目标速度整体缩放 $\kappa \sim U(0.85,1.15)$；
+  地图、waypoint、机器人、传感器完全固定；<strong>同一实例上跑三种方法</strong>（配对）。</li>
+<li>随机性由 <code>(场景名, 种子, 实例号)</code> 的 CRC32 决定，可由 <code>results/benchmark_random.csv</code> 完全复现。</li>
 </ul>
-<p>地图、waypoint、机器人、传感器完全固定；<strong>同一实例上跑 A/B/C 三次</strong>，因此可以做配对比较。
-共 132 次运行（7 个动态场景 × 6 实例 × 3 方法 + 2 个静态 × 3），约 29 min 墙钟。
-随机性来自 <code>(场景名, 种子, 实例号)</code> 的 CRC32，可以由 CSV 完全复现。</p>
+<p><strong>逐场景（成功数 / 最小间隙中位数）</strong></p>
 <table>
 <thead>
 <tr>
 <th>场景</th>
-<th>A</th>
-<th>B</th>
-<th>C</th>
-<th>最小间隙（A/B/C）</th>
+<th>A 反应式</th>
+<th>B 预测式</th>
+<th>C 遮挡感知</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>crossing</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>0.67 / 0.68 / 0.67</td>
+<td>20/20 (0.74)</td>
+<td>20/20 (0.74)</td>
+<td>20/20 (0.74)</td>
 </tr>
 <tr>
 <td>head_on</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>1.09 / 1.09 / 0.89</td>
+<td>20/20 (1.02)</td>
+<td>20/20 (1.02)</td>
+<td>20/20 (0.86)</td>
 </tr>
 <tr>
 <td>blind_wall1</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>1.56 / 1.56 / 1.09</td>
+<td>20/20 (1.53)</td>
+<td>20/20 (1.53)</td>
+<td>19/20 (1.06)</td>
 </tr>
 <tr>
 <td><strong>blind_wall1_fast</strong></td>
-<td>6/6</td>
-<td>6/6</td>
-<td><strong>2/6</strong></td>
-<td>1.02 / 1.02 / 0.26</td>
+<td>20/20 (1.21)</td>
+<td>20/20 (1.21)</td>
+<td><strong>11/20 (0.83)</strong></td>
 </tr>
 <tr>
 <td>corner</td>
-<td>3/6</td>
-<td>6/6</td>
-<td>6/6</td>
-<td>0.02 / 0.10 / <strong>0.27</strong></td>
+<td>10/20 (0.01)</td>
+<td>18/20 (0.09)</td>
+<td><strong>20/20 (0.26)</strong></td>
 </tr>
 <tr>
 <td><strong>corner_fast</strong></td>
-<td>2/6</td>
-<td>3/6</td>
-<td><strong>6/6</strong></td>
-<td>-0.03 / 0.03 / <strong>0.62</strong></td>
+<td>7/20 (-0.02)</td>
+<td>13/20 (0.11)</td>
+<td><strong>20/20 (0.65)</strong></td>
 </tr>
 <tr>
 <td><strong>corner_two</strong></td>
-<td>3/6</td>
-<td>5/6</td>
-<td><strong>6/6</strong></td>
-<td>0.02 / 0.08 / <strong>0.40</strong></td>
+<td>7/20 (-0.00)</td>
+<td>19/20 (0.10)</td>
+<td><strong>20/20 (0.35)</strong></td>
+</tr>
+<tr>
+<td>general_pillar <em>(unseen)</em></td>
+<td>13/20 (0.02)</td>
+<td>18/20 (0.10)</td>
+<td>19/20 (0.07)</td>
+</tr>
+<tr>
+<td><strong>general_door</strong> <em>(unseen)</em></td>
+<td>20/20 (1.59)</td>
+<td>20/20 (1.59)</td>
+<td><strong>16/20 (0.14)</strong></td>
 </tr>
 </tbody>
 </table>
-<p><strong>动态场景汇总（每方法 42 次，95 % Wilson 区间）</strong></p>
+<p><strong>动态场景汇总（每方法 180 次，95 % Wilson 区间）</strong></p>
 <table>
 <thead>
 <tr>
@@ -1324,51 +1336,42 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
 <th>成功率</th>
 <th>碰撞</th>
 <th>平均完成时间</th>
-<th>最小间隙中位数</th>
+<th>间隙中位数</th>
 <th>间隙 p5</th>
-<th>近失配占比</th>
-<th>整周期 p95</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>A 反应式</td>
-<td>32/42 = 76.2 % [61.5, 86.5]</td>
-<td>10</td>
-<td>19.4 s</td>
-<td>0.69 m</td>
-<td>-0.04</td>
-<td>2 %</td>
-<td>79 ms</td>
+<td>137/180 = <strong>76.1 %</strong> [69.4, 81.8]</td>
+<td>43</td>
+<td>19.2 s</td>
+<td>0.50 m</td>
+<td>-0.03 m</td>
 </tr>
 <tr>
 <td>B 预测式</td>
-<td>38/42 = 90.5 % [77.9, 96.2]</td>
-<td>4</td>
-<td>20.2 s</td>
-<td>0.69 m</td>
-<td>-0.02</td>
-<td>2 %</td>
-<td>82 ms</td>
+<td>168/180 = <strong>93.3 %</strong> [88.7, 96.1]</td>
+<td>12</td>
+<td>20.1 s</td>
+<td>0.50 m</td>
+<td>-0.01 m</td>
 </tr>
 <tr>
 <td>C 遮挡感知</td>
-<td>38/42 = 90.5 % [77.9, 96.2]</td>
-<td>4</td>
-<td>27.5 s</td>
-<td>0.74 m</td>
-<td>-0.02</td>
-<td>1 %</td>
-<td>112 ms</td>
+<td>165/180 = <strong>91.7 %</strong> [86.7, 94.9]</td>
+<td>15</td>
+<td>26.3 s</td>
+<td>0.55 m</td>
+<td>-0.01 m</td>
 </tr>
 </tbody>
 </table>
-<p><strong>配对比较（同实例，<code>metrics.paired_compare</code>）</strong></p>
+<p><strong>配对比较（同实例，180 对，McNemar 精确检验）</strong></p>
 <table>
 <thead>
 <tr>
 <th>对比</th>
-<th>配对对数</th>
 <th>前者成功/后者失败</th>
 <th>后者成功/前者失败</th>
 <th>精确 p</th>
@@ -1379,52 +1382,200 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
 <tbody>
 <tr>
 <td>A → B</td>
-<td>42</td>
-<td>3</td>
-<td>9</td>
-<td>0.146</td>
-<td>+1.4 s</td>
+<td>6</td>
+<td>37</td>
+<td><strong>&lt; 0.001</strong></td>
+<td>+1.8 s</td>
 <td>+0.03 m</td>
 </tr>
 <tr>
 <td>B → C</td>
-<td>42</td>
-<td>4</td>
-<td>4</td>
-<td><strong>1.000</strong></td>
-<td><strong>+6.3 s</strong></td>
-<td>-0.05 m</td>
+<td>15</td>
+<td>12</td>
+<td>0.70</td>
+<td><strong>+5.4 s</strong></td>
+<td>-0.18 m</td>
 </tr>
 <tr>
 <td>A → C</td>
-<td>42</td>
-<td>4</td>
-<td>10</td>
-<td>0.180</td>
-<td>+7.7 s</td>
-<td>-0.02 m</td>
+<td>15</td>
+<td>43</td>
+<td><strong>&lt; 0.001</strong></td>
+<td>+7.2 s</td>
+<td>-0.14 m</td>
 </tr>
 </tbody>
 </table>
-<p><strong>三条结论（按证据强度排序）</strong></p>
-<ol>
-<li><strong>B 与 C 在成功率上没有可分辨的差异</strong>（38/42 vs 38/42，配对 4:4，p = 1.00），差别在<strong>场景依赖的
-   互补性</strong>与<strong>失效模式</strong>：C 在 <code>corner_fast</code> / <code>corner_two</code> 拿到 6/6（B 只有 3/6、5/6），
-   在 <code>blind_wall1_fast</code> 只有 2/6（B 6/6）。平均完成时间 C 比 B 多 <strong>6.3 s（+31 %）</strong>。</li>
-<li><strong>C 把碰撞从"高速决策错误"换成了"停住被撞"</strong>：C 的 4 次碰撞全部发生在机器人速度 <strong>0.05 m/s</strong>
-   （已停住）而相对接触速度 0.73–0.93 m/s；A 的 10 次碰撞全部在 0.55–0.60 m/s；B 的 4 次里 2 次在
-   0.03–0.10 m/s、2 次在 0.60 m/s。<strong>用"机器人碰撞速度"这个指标就能把两类失败分开</strong>：
-   决策错误 vs 非合作目标撞上停住的机器人。</li>
-<li><strong>裕度上的收益是局部的</strong>：<code>corner_fast</code> 上 C 的最小间隙 0.62 m vs A 0.03 / B 0.03；
-   但 <code>blind_wall1_fast</code> 上 C 的 0.26 m 反而低于 A/B 的 1.02 m——因为它在那里<strong>减速</strong>，
-   在窄走廊里把相遇相位推到了更糟的时刻。总体间隙中位数 0.69 / 0.69 / 0.74 几乎持平。</li>
-</ol>
 <p><img alt="V2 安全-效率" src="img/fig_random_safety_efficiency.png" /></p>
 <p><img alt="V2 最小间隙 ECDF" src="img/fig_random_clearance_ecdf.png" /></p>
-<p><strong>这对"遮挡感知"意味着什么</strong>：固定参数（<code>hold_margin = 0.8 m</code>）的遮挡策略在<strong>有空间退后观察</strong>的几何里
-（L 型走廊）同时买到成功率和裕度；在<strong>没有空间退后</strong>的几何里（指南地图 0.2 m 挤压走廊）反而更差。
-这正是后续工作 D1（按可见性收益自适应选保持点）的动机——不是"再调大/调小 0.8 m"，而是<strong>让保持点
-成为决策变量</strong>。</p>
+<p><strong>四条结论</strong></p>
+<ol>
+<li><strong>"预测"是本项目唯一在统计上显著有效的改进</strong>：A → B 配对 6:37（p &lt; 0.001），成功率
+   76.1 % → 93.3 %。这一点在 20 个实例上非常稳，值得写进简历/申请材料。</li>
+<li><strong>B 与 C 的成功率没有可分辨的差异</strong>（93.3 % vs 91.7 %，配对 15:12，p = 0.70），C 的代价是
+   <strong>+5.4 s（+27 %）</strong>。所以"遮挡感知更好"这句话在成功率维度上不成立。</li>
+<li><strong>C 的优势与劣势都强烈依赖几何</strong>，且<strong>方向一致</strong>：
+   * 在有空间退后观察的 L 型走廊（<code>corner</code> / <code>corner_fast</code> / <code>corner_two</code>）C 是唯一 100 % 的方法
+     （B 65–95 %），最小间隙 0.26 / 0.65 / 0.35 m vs B 的 0.09 / 0.11 / 0.10 m；
+   * 在"贴脸"几何里 C 明显更差：<code>blind_wall1_fast</code> 55 %（B 100 %），<code>general_door</code> 80 %（B 100 %）。</li>
+<li><strong>C 的失败机制没有变</strong>：它的 15 次碰撞仍集中在"停住被撞"（<code>blind_wall1_fast</code> 9 次、
+   <code>general_door</code> 4 次、<code>blind_wall1</code> 1 次），原因是固定的 <code>hold_margin = 0.8 m</code> 在这两种几何里
+   把停止点放进了目标必经的通道（详见 §8.10 与 §9）。</li>
+</ol>
+<h3 id="86b-d1v2">8.6b D1：把"固定保持点"换成"自适应通行"（V2 方法扩展）</h3>
+<p>§8.6 的失败分布给出了明确的改进方向：C 的 15 次碰撞里 14 次是"停住被目标撞"，集中在
+<code>blind_wall1_fast</code>（9 次）与门洞地图（4 次）。把一次失败逐帧拉出来看（<code>blind_wall1_fast</code>
+实例 1）：机器人以 <strong>0.05 m/s</strong>（<code>min_vcap</code> 地板）在目标车道上缓慢蠕动，目标从<strong>背后</strong>以
+0.85 m/s 追上来；此时 1.2 m 内有目标 ⇒ <code>blocked = True</code> ⇒ <strong>承诺通行被禁用</strong>，机器人既不能停、
+也不能冲，只能等它撞上来。</p>
+<p>D1 把这条逻辑拆成三个可独立开关的改动（<code>configs/methods.yaml</code> 的 <code>D</code> profile）：</p>
+<table>
+<thead>
+<tr>
+<th>改动</th>
+<th>参数</th>
+<th>动机</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>允许真正停车</td>
+<td><code>min_vcap: 0.0</code></td>
+<td>C 永远保留 0.05 m/s 的蠕动，正好卡在"既逃不掉也停不住"的状态</td>
+</tr>
+<tr>
+<td>方向性阻塞</td>
+<td><code>directional_block: true</code></td>
+<td>只有目标在<strong>我的路线前方</strong>（弧长投影 &gt; s−0.2）才禁止通行；背后的目标不该冻结承诺通行</td>
+</tr>
+<tr>
+<td>逃逸通行</td>
+<td><code>escape_commit: true</code></td>
+<td>有目标从背后接近且闭合速度 &gt; 0.2 m/s 时允许通行</td>
+</tr>
+<tr>
+<td>横向让行（<strong>默认关闭</strong>）</td>
+<td><code>yield_offset</code></td>
+<td>检测到目标时把参考横向偏移最多 1.2 m，选静态空间更大的一侧</td>
+</tr>
+</tbody>
+</table>
+<p><strong>消融</strong>（<code>experiments/ablation_d1.py</code>，每格 6 个实例，同一实例上逐项打开）：</p>
+<table>
+<thead>
+<tr>
+<th>变体</th>
+<th>增加什么</th>
+<th><code>blind_wall1_fast</code> 成功</th>
+<th>中位间隙</th>
+<th><code>corner_fast</code> 成功</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>基线</td>
+<td>2/6</td>
+<td>-0.01 m</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>+stop</td>
+<td>允许真正停车</td>
+<td>2/6</td>
+<td>-0.02 m</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td><strong>+dir</strong></td>
+<td><strong>+ 方向性阻塞</strong></td>
+<td><strong>4/6</strong></td>
+<td><strong>0.35 m</strong></td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>+esc</td>
+<td>+ 逃逸通行</td>
+<td>4/6</td>
+<td>0.35 m</td>
+<td>6/6</td>
+</tr>
+<tr>
+<td>+yield</td>
+<td>+ 横向让行</td>
+<td><strong>0/6</strong></td>
+<td>-0.04 m</td>
+<td><strong>1/6</strong></td>
+</tr>
+</tbody>
+</table>
+<p>三种改动的因果很清楚：<strong>真正起作用的是"方向性阻塞"</strong>（2/6 → 4/6，且间隙从负变 0.35 m）；
+<code>min_vcap = 0</code> 本身在该场景没有收益（但它让"停住让行"成为可能，是方向性阻塞的前置条件）；
+逃逸通行在这里是冗余的；<strong>横向让行是灾难性的</strong>（<code>corner_fast</code> 6/6 → 1/6，还出现一次 90 s 超时）——
+把参考横移 1.2 m 等于让机器人追着一条偏离路线的参考跑，反而把它送进目标车道，所以默认关闭。</p>
+<p><strong>D 与 C 的受控对比</strong>（6 个场景 × 10 个实例 = 60 对，同一实例）：</p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>C</th>
+<th>D</th>
+<th>中位间隙（C / D）</th>
+<th>平均时间（C / D）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>blind_wall1_fast</strong></td>
+<td><strong>5/10</strong></td>
+<td><strong>7/10</strong></td>
+<td>0.48 / 0.56 m</td>
+<td>22.0 / 22.4 s</td>
+</tr>
+<tr>
+<td>corner</td>
+<td>10/10</td>
+<td>10/10</td>
+<td>0.28 / 0.27 m</td>
+<td>34.1 / 34.4 s</td>
+</tr>
+<tr>
+<td>corner_fast</td>
+<td>10/10</td>
+<td>10/10</td>
+<td>0.60 / 0.60 m</td>
+<td>31.3 / 31.3 s</td>
+</tr>
+<tr>
+<td>corner_two</td>
+<td>10/10</td>
+<td>10/10</td>
+<td>0.39 / 0.39 m</td>
+<td>33.4 / 33.9 s</td>
+</tr>
+<tr>
+<td>general_door <em>(unseen)</em></td>
+<td>7/10</td>
+<td>7/10</td>
+<td>0.39 / 0.39 m</td>
+<td>21.0 / 21.0 s</td>
+</tr>
+<tr>
+<td>general_pillar <em>(unseen)</em></td>
+<td>10/10</td>
+<td>10/10</td>
+<td>0.06 / 0.06 m</td>
+<td>25.1 / 25.1 s</td>
+</tr>
+</tbody>
+</table>
+<p>配对统计：C 赢 D 0 对、D 赢 C 2 对（p = 0.50，n = 60），平均多花 0.35 s、间隙 +0.01 m。
+也就是说 <strong>D1 是"零回退、小幅增益"</strong>：它只修好了 <code>blind_wall1_fast</code> 的两个实例，其他场景逐位相同。</p>
+<p><strong>为什么门洞地图没被修好</strong>：<code>general_door</code> 的失败机制不同——机器人停在门<strong>内侧</strong>，看不到门后的
+房间，承诺通行后进入时目标正好从墙后出来。这需要"进门之前先看"的预观测行为（D2/D-full 的行为选择），
+不是本次的方向性通行能解决的。</p>
+<p><strong>结论</strong>：D1 把"失败在哪里"变成了"改哪个开关"，并给出了一个可复现的小幅改进；它<strong>没有</strong>改变
+§8.6 的总体结论（B 与 C/D 在成功率上不可分辨），这也符合预案："不预设 D 一定更好"。</p>
 <h3 id="87-mujoco">8.7 三维传感（MuJoCo）</h3>
 <p>把同一张 YAML 地图挤成 3D box（墙高 1.0 m、家具 0.7 m、边界环内侧精确落在 0/10、0/8 m 上），
 传感器放在 0.24 m 高处打水平 3D 射线；<code>simulation/mujoco_lidar.py</code> 是 <code>Lidar</code> 的子类，只重写
@@ -1597,8 +1748,11 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
    超过 100 ms。仿真里控制周期固定 0.1 s，所以结果本身不受影响，但"实时性"不能拿求解时延冒充。</li>
 <li><strong>可达集没有进入控制。</strong> <code>reach(t)</code> 目前只用于指标 <code>risk_overlap</code> 与示意图（第 7.1 节），
    控制器用的是 shadow/frontier 几何 + 制动律。把可达集变成风险约束（D2）是明确的下一步。</li>
-<li><strong>随机实例只做了 6 个/场景、单一种子基线。</strong> 配对检验给的是趋势而不是显著性证明；
-   要下"方法 D 更好"这类结论，至少需要 20–30 个实例并预先锁定测试集（见 <code>Robotics_MPC_Next_Steps.md</code> P1）。</li>
+<li><strong>随机实例做到了 20 个/场景（546 次），但配置仍只有一个种子基线。</strong> A→B 的差异
+   （6:37，p &lt; 0.001）已经稳；B↔C 与 C↔D 的差异都在噪声内（p = 0.70 / 0.50），
+   要断言"某个方法更好"，需要更多实例 + 预先锁定的测试集。</li>
+<li><strong>D1 只是一个小改动，不是新方法。</strong> 它修好 <code>blind_wall1_fast</code> 的 2/10 个实例、零回退，
+   但对成功率没有统计显著的影响；门洞地图的失败机制（停在内侧、看不到门后）没有被解决。</li>
 <li><strong>V1 与 V2 的数字不可混用。</strong> V1（tag <code>v1-baseline</code>）里 C 的 <code>coast_frames</code> 是 8，V2 统一为 6；
     引用时请注明版本。</li>
 </ol>

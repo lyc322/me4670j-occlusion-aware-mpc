@@ -70,7 +70,11 @@ class ClosedLoopSimulator:
         self.occlusion = OcclusionAnalysis(self.world, self.cfg["perception"]["occlusion"],
                                            robot_cfg["robot_radius"],
                                            robot_cfg["target_radius"])
-        self.risk = RiskModel(self.cfg["risk"], robot_cfg)
+        risk_cfg = dict(self.cfg["risk"])
+        if self.profile.get("min_vcap") is not None:
+            # D1 allows a true stop; C keeps the 0.05 m/s floor
+            risk_cfg["min_vcap"] = float(self.profile["min_vcap"])
+        self.risk = RiskModel(risk_cfg, robot_cfg)
         self.mpc = MPC(self.cfg["mpc"], robot_cfg)
         self.dock = DockController(robot_cfg)
         self.targets = TargetSet.from_specs(scenario.targets,
@@ -89,6 +93,59 @@ class ClosedLoopSimulator:
             guess[:, 0] = state
             return guess[:2, :].copy()
         return np.asarray(ref_xy, dtype=float).copy()
+
+    def _yield_offset(self, state, tracks, ref_xy) -> tuple[float, np.ndarray | None]:
+        """D1 behaviour: when an observed target is close and ahead, step aside.
+
+        Returns ``(amplitude, normal)`` (0 and None when no sideways move is safe).
+        The side is chosen *away* from the target and the amplitude is the largest of
+        0.8 / 0.5 / 0.3 m for which every shifted reference point is statically free -
+        so the robot never yields into a wall.  Without a target this returns 0 and the
+        reference is untouched (A/B/C are unaffected).
+        """
+        if not tracks:
+            return 0.0, None
+        s_now = float(self.path.project(state[:2]))
+        tangent = self.path.state_at(min(s_now + 0.8, self.path.length))[0] - state[:2]
+        norm = float(np.linalg.norm(tangent))
+        if norm < 1e-6:
+            return 0.0, None
+        tangent = tangent / norm
+        normal = np.array([-tangent[1], tangent[0]])
+        # is there a target close enough to matter?  Any direction: in a corridor the
+        # target's lane and the robot's lane may coincide, so a target that is about to
+        # come back along the corridor still matters while it is 3 m away.
+        threatened = any(float(np.linalg.norm(state[:2] - tr.pos)) <= 3.0 for tr in tracks)
+        if not threatened:
+            return 0.0, None
+
+        # choose the side with the most static room, not the target's bearing: for a
+        # target coming up from behind the bearing is almost along the path and would
+        # pick the side arbitrarily.  Yielding towards the free side is what keeps the
+        # robot out of the corridor the target is using.
+        best_amp, best_side, best_room = 0.0, None, -1e9
+        for side in (1.0, -1.0):
+            room = 1e9
+            for k in range(2, ref_xy.shape[1]):
+                point = ref_xy[:, k] + side * normal * 1.2
+                room = min(room, float(self.world.rect_clearance(point)
+                                       - self.world.robot_radius))
+            if room < 0.02:
+                continue
+            for amp in (1.2, 0.9, 0.6, 0.3):
+                ok = True
+                for k in range(2, ref_xy.shape[1]):
+                    point = ref_xy[:, k] + side * normal * amp
+                    if not self.world.is_static_free(point, self.robot.radius + 0.05):
+                        ok = False
+                        break
+                if ok:
+                    if room > best_room:
+                        best_room, best_amp, best_side = room, amp, side
+                    break
+        if best_side is None:
+            return 0.0, None
+        return best_amp, best_side * normal
 
     def _obstacle_steps(self, tracks, n_steps: int, dt: float) -> np.ndarray:
         m = len(tracks)
@@ -148,6 +205,13 @@ class ClosedLoopSimulator:
             d_dock = float(np.linalg.norm(state[:2] - dock[:2]))
             v_ref = self.dock.reference_speed(d_dock)
             ref_xy, ref_th = self.path.sample(s, v_ref, self.mpc.N, dt, dock)
+            if self.profile.get("yield_offset"):
+                yield_amp, yield_dir = self._yield_offset(state, tracks, ref_xy)
+                if yield_amp > 0.0 and yield_dir is not None:
+                    # taper the shift so the near-horizon reference stays feasible;
+                    # the MPC's own static constraints still bound the motion
+                    ramp = np.clip(np.arange(ref_xy.shape[1]) / 6.0, 0.0, 1.0)
+                    ref_xy = ref_xy + yield_dir[:, None] * (yield_amp * ramp)[None, :]
             pred_xy = self._predicted_xy(state, ref_xy)
 
             # ---------------- obstacle prediction + risk centres
@@ -157,8 +221,27 @@ class ClosedLoopSimulator:
             v_cap = None
             envelope = None
             if self.profile["occlusion"]:
-                blocked = bool(tracks) and min(
-                    float(np.linalg.norm(state[:2] - tr.pos)) for tr in tracks) < self.risk.block_radius
+                directional = bool(self.profile.get("directional_block", False))
+                escape_enabled = bool(self.profile.get("escape_commit", False))
+                robot_vel = last_u[0] * np.array([np.cos(state[2]), np.sin(state[2])])
+                blocked = False
+                escape = False
+                for tr in tracks:
+                    dist = float(np.linalg.norm(state[:2] - tr.pos))
+                    if dist < self.risk.block_radius:
+                        if not directional:
+                            blocked = True
+                        elif float(self.path.project(tr.pos)) > s - 0.2:
+                            # D1: only something *ahead* on my own route blocks the
+                            # commit; a target behind must not disable it
+                            blocked = True
+                    if escape_enabled and dist < self.risk.block_radius + 0.6:
+                        if float(self.path.project(tr.pos)) < s - 0.3:
+                            los = (state[:2] - tr.pos) / max(dist, 1e-6)
+                            closing = float(np.dot(np.asarray(tr.vel, float) - robot_vel,
+                                                   los))
+                            if closing > 0.2:
+                                escape = True
                 # anti-starvation: a target patrolling the corridor must not pin the
                 # robot forever; after block_timeout the (observed) target constraints
                 # are the only safeguard, so the robot crosses anyway.
@@ -170,7 +253,8 @@ class ClosedLoopSimulator:
                 else:
                     self._blocked_since = None
                 envelope = self.risk.speed_envelope(self.occlusion, pred_xy, last_u[0],
-                                                    dt, self.mpc.N, now=t, blocked=blocked)
+                                                    dt, self.mpc.N, now=t, blocked=blocked,
+                                                    escape=escape)
                 v_cap = envelope["cap"]
                 centres = envelope["centres"][None, :, :]
             risk_overlap = self.risk.path_risk_overlap(self.occlusion, pred_xy,

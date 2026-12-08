@@ -1,10 +1,10 @@
-"""Summarise the randomised benchmark: Wilson intervals, paired tests, collision detail.
+"""Summarise randomised benchmark files: Wilson intervals, paired tests, collision detail.
 
-    python -m experiments.summarise_random [results/benchmark_random.json]
+    python -m experiments.summarise_random results/benchmark_random.json \
+                                         results/benchmark_random_D.json
 
-Prints the tables quoted in ``REPORT_zh.md`` §8.6: per (scenario, method) counts with
-95 % Wilson intervals, the dynamic-scenario aggregate, the paired comparisons and every
-collision with the robot / relative contact speed.
+Several files are merged, so the A/B/C run and the D run (same instances) can be
+compared pairwise.  Prints the tables quoted in ``REPORT_zh.md`` §8.6 / §8.10.
 """
 from __future__ import annotations
 
@@ -15,18 +15,22 @@ from experiments.metrics import paired_compare, summarise, wilson_interval
 
 
 def main(argv=None) -> int:
-    path = argv[0] if argv else "results/benchmark_random.json"
-    rows = json.load(open(path, encoding="utf-8"))
-    print(f"{len(rows)} runs, "
+    paths = argv or ["results/benchmark_random.json"]
+    rows: list[dict] = []
+    for path in paths:
+        rows.extend(json.load(open(path, encoding="utf-8")))
+    methods = sorted({r["method"] for r in rows})
+    print(f"{len(rows)} runs from {len(paths)} file(s); methods {methods}; "
           f"{len({(r['scenario'], r['instance']) for r in rows})} instances")
 
     groups: dict[tuple[str, str], list[dict]] = {}
     for row in rows:
         groups.setdefault((row["scenario"], row["method"]), []).append(row)
 
-    print(f"\n{'scenario':18s} {'m':2s} {'n':>2s} {'succ':>4s} {'95% CI':>13s} "
-          f"{'coll':>4s} {'time':>6s} {'clr_med':>7s} {'clr_p5':>6s} {'near':>5s} "
-          f"{'loop95':>6s}")
+    header = f"\n{'scenario':18s} {'m':2s} {'n':>2s} {'succ':>4s} {'95% CI':>13s} " \
+             f"{'coll':>4s} {'time':>6s} {'clr_med':>7s} {'clr_p5':>6s} {'near':>5s} " \
+             f"{'loop95':>6s}"
+    print(header)
     for (scenario, method), runs in sorted(groups.items()):
         stats = summarise(runs)
         success = sum(r["success"] for r in runs)
@@ -40,8 +44,10 @@ def main(argv=None) -> int:
 
     dynamic = [r for r in rows if "static" not in r["scenario"]]
     print("\n=== dynamic aggregate")
-    for method in "ABC":
+    for method in methods:
         sub = [r for r in dynamic if r["method"] == method]
+        if not sub:
+            continue
         stats = summarise(sub)
         success = sum(r["success"] for r in sub)
         lo, hi = wilson_interval(success, len(sub))
@@ -55,7 +61,10 @@ def main(argv=None) -> int:
               f"loop p95 {stats['p95_loop_ms']:.0f} ms")
 
     print("\n=== paired comparisons (same instance)")
-    for a, b in (("A", "B"), ("B", "C"), ("A", "C")):
+    pairs = [("A", "B"), ("B", "C"), ("A", "C"), ("C", "D"), ("B", "D")]
+    for a, b in pairs:
+        if a not in methods or b not in methods:
+            continue
         res = paired_compare(dynamic, a, b)
         print(f"{a} vs {b}: pairs={res['pairs']}  "
               f"{a} win/{b} fail={res['a_win_b_fail']}  "

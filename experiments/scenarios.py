@@ -26,6 +26,14 @@ import numpy as np
 
 DEFAULT_WALLS = [[3.9, 3.2, 4.3, 8.0], [6.8, 0.0, 7.2, 4.2]]
 DEFAULT_FURNITURE = [[0.7, 6.0, 2.7, 7.2]]
+# ------------------------------------------------------------------ unseen maps
+# These two geometries are NOT used for tuning: they are the independent test set
+# (``Robotics_MPC_Next_Steps.md`` P1/P5).  Both are on the same 10 x 8 m map.
+PILLAR_WALLS = [[4.0, 3.0, 4.6, 5.0]]          # 0.6 x 2.0 m pillar, no walls
+PILLAR_FURNITURE = []
+DOOR_WALLS = [[3.0, 0.0, 3.4, 3.2], [3.0, 4.8, 3.4, 8.0]]   # 1.6 m doorway at y 3.2-4.8
+DOOR_FURNITURE = [[7.2, 6.0, 8.4, 7.2]]
+
 CORNER_WALLS = [[0.0, 2.94, 6.6, 3.06]]
 CORNER_FURNITURE = [[0.7, 6.4, 2.6, 7.4]]
 
@@ -261,8 +269,54 @@ def corner_two() -> Scenario:
     return sc
 
 
+def general_pillar() -> Scenario:
+    """Unseen map: one free-standing pillar, the target orbits it.
+
+    The occluder is finite, so the emergence region is an arc rather than a wall tip -
+    a different geometry from every tuning scene, and the robot has room to swing wide.
+    """
+    return Scenario(
+        name="general_pillar",
+        description="Unseen map: target orbits a free-standing pillar in an open room.",
+        start=(0.8, 0.8, 0.0), dock=(8.8, 7.0, 0.0),
+        walls=[list(w) for w in PILLAR_WALLS],
+        furniture=[list(f) for f in PILLAR_FURNITURE],
+        targets=[target([[4.3, 6.6], [6.8, 4.6], [4.3, 1.2], [1.8, 4.6]],
+                        speed=0.55, delay=2.5, name="orbiter",
+                        speeds=[0.60, 0.50, 0.65], accel=0.7, pause=0.3,
+                        jitter=0.03)],
+        tags=("dynamic", "occlusion", "unseen"),
+    )
+
+
+def general_door() -> Scenario:
+    """Unseen map: a 1.6 m doorway; the target patrols the far room behind the wall.
+
+    The doorway is the occlusion boundary: the robot can see the far room only once it
+    is inside the door, and the target (which does not react) may be right there.
+    """
+    return Scenario(
+        name="general_door",
+        description="Unseen map: 1.6 m doorway, target patrols the far room hidden by the wall.",
+        start=(1.2, 1.2, 0.0), dock=(8.7, 4.4, 0.0),
+        walls=[list(w) for w in DOOR_WALLS],
+        furniture=[list(f) for f in DOOR_FURNITURE],
+        targets=[target([[4.2, 1.0], [4.2, 4.0], [4.2, 7.0]], speed=0.50, delay=4.0,
+                        name="patrol", speeds=[0.55, 0.45], accel=0.8, pause=0.4,
+                        jitter=0.03)],
+        tags=("dynamic", "occlusion", "unseen"),
+    )
+
+
 ALL = [static_map, static_clutter, crossing, head_on, blind_wall1,
-       blind_wall1_fast, corner, corner_fast, corner_two]
+       blind_wall1_fast, corner, corner_fast, corner_two,
+       general_pillar, general_door]
+
+# scenarios used for the main randomised benchmark (tuning set)
+DYNAMIC = ["crossing", "head_on", "blind_wall1", "blind_wall1_fast",
+           "corner", "corner_fast", "corner_two"]
+# independent test set (never used for tuning)
+UNSEEN = ["general_pillar", "general_door"]
 
 BUILDERS = {}
 for _fn in ALL:

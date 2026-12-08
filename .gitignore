@@ -28,3 +28,12 @@ results/_ci/
 # full per-step logs of the randomised benchmark (regenerate with --instances)
 results/benchmark_random.json
 
+
+# per-step logs of the randomised runs (regenerate with --instances)
+results/benchmark_random_D.json
+
+
+# bulky per-run dumps (the CSV next to them has the same rows)
+results/*_slim.json
+results/benchmark_random_6inst.json
+

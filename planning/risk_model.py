@@ -136,7 +136,8 @@ class RiskModel:
 
     def speed_envelope(self, analysis, predicted_xy: np.ndarray, v_prev: float,
                        dt: float, horizon: int, now: float = 0.0,
-                       blocked: bool = False) -> dict:
+                       blocked: bool = False, escape: bool = False,
+                       commit_speed: float | None = None) -> dict:
         """Per-step speed cap profile for the next ``horizon`` MPC steps.
 
         For every predicted step ``k`` the guide's braking law is inverted at the
@@ -178,11 +179,16 @@ class RiskModel:
             out["committed"] = True
             out["cap"] = np.full(n, self.v_max)
             return out
-        if out["capped"] and not blocked:
-            # stopped outside a blind corner with nothing in sight -> commit to cross
+        if out["capped"] and (not blocked or escape):
+            # stopped outside a blind corner with nothing in sight -> commit to cross.
+            # ``escape`` (D1) overrides the block when something is closing from behind:
+            # driving away from a target that is already inside the hold zone is better
+            # than waiting at 0.05 m/s until it arrives.
             self._commit_until = now + self.commit_window
             out["committed"] = True
-            out["cap"] = np.full(n, self.v_max)
+            speed = self.v_max if commit_speed is None else min(float(commit_speed),
+                                                               self.v_max)
+            out["cap"] = np.full(n, speed)
             return out
         out["cap"] = np.clip(cap, self.min_vcap, self.v_max)
         return out
