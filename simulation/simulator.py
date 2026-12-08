@@ -18,6 +18,10 @@ statistics).
 """
 from __future__ import annotations
 
+import hashlib
+import json
+import time
+
 import numpy as np
 
 from configs import configs
@@ -113,14 +117,19 @@ class ClosedLoopSimulator:
         collide = []
         min_clear_target = 1e3
         min_clear_static = 1e3
+        config_hash = hashlib.sha1(
+            json.dumps(self.cfg, sort_keys=True, default=str).encode("utf-8")
+        ).hexdigest()[:12]
         collisions = []
         collision_speed = None
+        collision_rel_speed = None
         log: list[dict] = []
         frames: list[dict] = []
         first_detect: dict[str, dict] = {}
         t = 0.0
         status = "timeout"
         for k in range(max_steps):
+            t_cycle = time.perf_counter()
             # ---------------- sensor + perception
             circles = self.targets.circles(t)
             scan = self.lidar.scan(state, obstacles=circles, rng=self.rng)
@@ -172,6 +181,9 @@ class ClosedLoopSimulator:
                                  obs_steps, radii, centres, v_cap)
             if res["u"] is None:
                 fail_streak += 1
+                # the warm start can be the reason a solve fails (it may be infeasible
+                # for the new obstacle set); drop it and let the next cycle start cold
+                self.mpc.reset()
                 u = np.array([max(0.0, last_u[0] - robot.a_brake * dt), 0.0])
                 status = "mpc_failure"
             else:
@@ -180,6 +192,7 @@ class ClosedLoopSimulator:
 
             held, u = self.dock.settle(state, u, dock)
             check = self.dock.check(state, u, dock)
+            loop_ms = (time.perf_counter() - t_cycle) * 1000.0
 
             # ---------------- logging
             clear_t = 1e3
@@ -203,6 +216,7 @@ class ClosedLoopSimulator:
                 "status": res["status"], "solve_ms": float(res["seconds"] * 1000.0),
                 "slack_dyn": float(res["slacks"].get("dynamic_max", np.nan)),
                 "slack_risk": float(res["slacks"].get("risk_max", np.nan)),
+                "loop_ms": float(loop_ms),
                 "held": bool(held),
             })
             if self.record:
@@ -244,13 +258,28 @@ class ClosedLoopSimulator:
                 # speed means the (non-cooperative) target walked into a robot that
                 # had already stopped; a crash at speed is a planning/dodging error.
                 collision_speed = float(abs(log[-1]["v"]) if log else 0.0)
+                # relative contact speed (robot velocity vector vs the struck target)
+                if circles and log:
+                    robot_v = log[-1]["v"] * np.array([np.cos(log[-1]["th"]),
+                                                       np.sin(log[-1]["th"])])
+                    struck = min(circles, key=lambda c: float(np.linalg.norm(
+                        state[:2] - np.array([c.x, c.y]))))
+                    for truth in self.targets.truth(t):
+                        if float(np.linalg.norm(np.asarray(truth["pos"])
+                                                - np.array([struck.x, struck.y]))) < 0.35:
+                            collision_rel_speed = float(np.linalg.norm(
+                                robot_v - np.asarray(truth["vel"], float)))
+                            break
                 break
 
             # ---------------- termination
             if check["docked"]:
                 status = "docked"
                 break
-            if fail_streak >= 5:
+            if fail_streak >= 10:
+                # 10 consecutive failed solves (1 s of braking, with a cold restart in
+                # between) is a real fault, not a transient; one cold retry after a
+                # single failure is counted in ``mpc_failures`` but does not abort.
                 status = "mpc_failure"
                 break
 
@@ -273,6 +302,7 @@ class ClosedLoopSimulator:
             "final_head_err_deg": float(np.rad2deg(log[-1]["head_err"])) if log else 180.0,
             "collisions": collisions,
             "collision_speed": collision_speed,
+            "collision_rel_speed": collision_rel_speed,
             "min_clear_target": float(min_clear_target),
             "min_clear_static": float(min_clear_static),
             "solve_ms_mean": float(self.mpc.mean_solve_ms),
@@ -284,6 +314,19 @@ class ClosedLoopSimulator:
             "shadow_area_mean": float(np.mean([r["shadow_area"] for r in log])) if log else 0.0,
             "n_tracks_mean": float(np.mean([r["n_tracks"] for r in log])) if log else 0.0,
             "first_detect": first_detect,
+            # --- diagnostics for the randomised / paired experiment protocol
+            "near_miss_ratio": float(np.mean([r["clear_target"] < 0.20 for r in log]))
+            if log and min_clear_target < 1e2 else 0.0,
+            "loop_ms_mean": float(np.mean([r["loop_ms"] for r in log])) if log else 0.0,
+            "loop_ms_p95": float(np.percentile([r["loop_ms"] for r in log], 95)) if log else 0.0,
+            "loop_ms_p99": float(np.percentile([r["loop_ms"] for r in log], 99)) if log else 0.0,
+            "loop_ms_max": float(np.max([r["loop_ms"] for r in log])) if log else 0.0,
+            "deadline_miss_ratio": float(np.mean([r["loop_ms"] > 100.0 for r in log]))
+            if log else 0.0,
+            "slack_dyn_max": float(np.nanmax([r["slack_dyn"] for r in log]))
+            if log and np.any(np.isfinite([r["slack_dyn"] for r in log])) else 0.0,
+            "slack_dyn_steps": int(sum(1 for r in log if r["slack_dyn"] > 1e-3)),
+            "config_hash": config_hash,
             "log": log,
             "path_points": self.path.points.tolist(),
         }

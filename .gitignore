@@ -24,3 +24,7 @@ Thumbs.db
 # CI log scratch
 results/_ci/
 
+
+# full per-step logs of the randomised benchmark (regenerate with --instances)
+results/benchmark_random.json
+
