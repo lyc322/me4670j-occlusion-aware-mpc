@@ -19,6 +19,7 @@ statistics).
 from __future__ import annotations
 
 import numpy as np
+from time import perf_counter
 
 from configs import configs
 from perception.occlusion import OcclusionAnalysis
@@ -99,7 +100,8 @@ class ClosedLoopSimulator:
         return pos + vel * k
 
     # --------------------------------------------------------------------- run
-    def run(self, verbose: bool = False) -> dict:
+    def run(self, verbose: bool = False, supervisor=None, risk_diagnostics: bool = True,
+            command_filter=None) -> dict:
         robot = self.robot
         dt = robot.dt
         cfg = self.cfg
@@ -121,6 +123,7 @@ class ClosedLoopSimulator:
         t = 0.0
         status = "timeout"
         for k in range(max_steps):
+            cycle_start = perf_counter()
             # ---------------- sensor + perception
             circles = self.targets.circles(t)
             scan = self.lidar.scan(state, obstacles=circles, rng=self.rng)
@@ -129,16 +132,26 @@ class ClosedLoopSimulator:
             tracks = self.tracker.confirmed(use_velocity=bool(self.profile["use_velocity"]))
 
             # ---------------- occlusion analysis (also feeds the risk metrics)
-            ocl = self.occlusion.analyse(state[:2], self.risk.v_hidden,
-                                         self.risk.horizon, self.risk.reach_steps, dt)
-            reach_fields = self.risk.reach_fields(self.occlusion)
-            shadow_area = float(ocl["shadow"].sum() * self.occlusion.res ** 2)
+            ocl = None
+            if risk_diagnostics or self.profile["occlusion"] or self.record:
+                ocl = self.occlusion.analyse(state[:2], self.risk.v_hidden,
+                                             self.risk.horizon, self.risk.reach_steps, dt)
+            reach_fields = self.risk.reach_fields(self.occlusion) if risk_diagnostics else []
+            shadow_area = float(ocl["shadow"].sum() * self.occlusion.res ** 2) if ocl else 0.0
 
             # ---------------- reference
             s = self.path.project(state[:2])
             d_dock = float(np.linalg.norm(state[:2] - dock[:2]))
             v_ref = self.dock.reference_speed(d_dock)
-            ref_xy, ref_th = self.path.sample(s, v_ref, self.mpc.N, dt, dock)
+            goal = dock
+            mode = None
+            if supervisor is not None:
+                path, goal, v_ref, mode = supervisor.reference(t, state, last_u, tracks, v_ref)
+                if path is not self.path:
+                    self.mpc.reset()
+                    self.path = path
+                    s = path.project(state[:2])
+            ref_xy, ref_th = self.path.sample(s, v_ref, self.mpc.N, dt, goal)
             pred_xy = self._predicted_xy(state, ref_xy)
 
             # ---------------- obstacle prediction + risk centres
@@ -179,6 +192,11 @@ class ClosedLoopSimulator:
                 u = np.asarray(res["u"], dtype=float)
 
             held, u = self.dock.settle(state, u, dock)
+            recovery_action, recovery_margin = None, None
+            if command_filter is not None:
+                u, recovery_action, recovery_margin = command_filter.apply(
+                    state, last_u, u, tracks, scan, mode, res.get("U"))
+            cycle_ms = float((perf_counter() - cycle_start) * 1000)
             check = self.dock.check(state, u, dock)
 
             # ---------------- logging
@@ -201,6 +219,8 @@ class ClosedLoopSimulator:
                             else float(envelope["s_enter"])),
                 "pos_err": float(check["pos_err"]), "head_err": float(check["head_err"]),
                 "status": res["status"], "solve_ms": float(res["seconds"] * 1000.0),
+                "cycle_ms": cycle_ms, "mode": mode, "applied_v": float(last_u[0]),
+                "recovery_action": recovery_action, "recovery_margin_m": recovery_margin,
                 "slack_dyn": float(res["slacks"].get("dynamic_max", np.nan)),
                 "slack_risk": float(res["slacks"].get("risk_max", np.nan)),
                 "held": bool(held),
@@ -240,10 +260,7 @@ class ClosedLoopSimulator:
                 collisions.append({"t": float(t), "type": "static"})
             if collisions:
                 status = "collision"
-                # how fast was the robot when the contact happened? A crash at low
-                # speed means the (non-cooperative) target walked into a robot that
-                # had already stopped; a crash at speed is a planning/dodging error.
-                collision_speed = float(abs(log[-1]["v"]) if log else 0.0)
+                collision_speed = float(abs(last_u[0]))
                 break
 
             # ---------------- termination

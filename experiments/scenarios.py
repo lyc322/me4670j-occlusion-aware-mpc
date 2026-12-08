@@ -40,10 +40,12 @@ class Scenario:
     targets: list = field(default_factory=list)
     tags: tuple = ()
     max_steps: int = 900
+    width: float = 10.0
+    height: float = 8.0
 
     # ------------------------------------------------------------------ config
     def map_overrides(self) -> dict:
-        return {"width": 10.0, "height": 8.0,
+        return {"width": self.width, "height": self.height,
                 "walls": [list(w) for w in self.walls],
                 "furniture": [list(f) for f in self.furniture],
                 "dock": list(self.dock), "start": list(self.start)}
@@ -79,7 +81,7 @@ class Scenario:
                 steps = max(2, int(np.ceil(np.linalg.norm(b - a) / 0.02)))
                 for t in np.linspace(0.0, 1.0, steps + 1):
                     p = a + t * (b - a)
-                    if not (r < p[0] < 10.0 - r and r < p[1] < 8.0 - r):
+                    if not (r < p[0] < self.width - r and r < p[1] < self.height - r):
                         problems.append(f"target {i} at {np.round(p, 2)} out of bounds")
                         break
                     for (xmin, ymin, xmax, ymax) in rects:

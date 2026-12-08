@@ -1,0 +1,24 @@
+[
+  {
+    "key": [
+      "base",
+      "critical",
+      300,
+      "snapshot"
+    ],
+    "active_frames": 78,
+    "mask_pruned_frames": 0,
+    "earliest_hidden_front_retracted_frames": 0
+  },
+  {
+    "key": [
+      "base",
+      "critical",
+      300,
+      "history"
+    ],
+    "active_frames": 78,
+    "mask_pruned_frames": 0,
+    "earliest_hidden_front_retracted_frames": 0
+  }
+]
