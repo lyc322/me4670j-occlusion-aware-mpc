@@ -121,6 +121,47 @@ subclasses it and overrides only `scan`, so the whole closed loop can be moved t
 3D sensing with one line. `MERGE_NOTES.md` records where these files came from
 and what was deliberately not merged.
 
+### 3c. Floor-plan learning: procedural houses and NPC routines
+
+`simulation/floorplan.py` generates a roguelike house for every seed - a 4 x 3
+grid of rooms with doorways from a random spanning tree, start and dock in
+different rooms - and an NPC grammar on top of it (commuter, patroller, wanderer,
+loiterer). It emits an ordinary `Scenario`, so the planner, MPC, tracker and risk
+model are untouched.
+
+```powershell
+# train on 8 houses, predict on 4 unseen houses, compare with the two baselines
+.venv\Scripts\python.exe -m experiments.floorplan_npc_learning
+
+# the generator's tests
+.venv\Scripts\python.exe -m unittest tests.test_floorplan -v
+```
+
+On held-out houses the learned routine model predicts the NPC's 2 s future 21 %
+better than "it stays put" and 31 % better than constant velocity; on targets
+whose speed changes, constant velocity degrades to 4.5 m of error and the learned
+model is 3.9x better. Details, including why the archetype classifier is easier
+than it looks and how to wire the model into the controller as a method D, are in
+`FLOORPLAN_NOTES.md`.
+### 3d. Multi-level houses, battery energy, and two policies
+
+`simulation/multilevel.py` stacks generated plans into a house whose floors are
+3 m apart, joined by a lift (a 3 m rise at a sane grade needs ~20 m of run), and
+builds the stacked MuJoCo scene. `simulation/energy.py` is a drive model plus a
+single 18650 lithium-ion cell with a discharge curve and internal resistance, so a
+control sequence becomes watt-hours. `experiments/multilevel_energy.py` drives the
+same controller along two policies - least motion and safest - and prices both.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.multilevel_energy --seed 7
+```
+
+The least-motion route is shorter, but on floor 0 it crawls through a corner for
+61 s and its idle draw costs three times what the driving does; the safe route is
+1 m longer and finishes 40 % sooner for 17 % less energy (0.1050 Wh against
+0.1271 Wh including the lift). Details, and the docking dead band this exposed,
+are in `MULTILEVEL_NOTES.md`.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |

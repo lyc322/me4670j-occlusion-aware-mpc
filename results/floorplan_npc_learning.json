@@ -1,0 +1,154 @@
+{
+  "train_houses": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "test_houses": [
+    100,
+    101,
+    102,
+    103
+  ],
+  "train_samples": 4985,
+  "test_samples": 2486,
+  "archetype_accuracy": 0.974,
+  "archetype_accuracy_route_features_only": 0.391,
+  "overall": {
+    "frozen": {
+      "mean_cm": 86.71356798579902,
+      "p95_cm": 130.00000000000074
+    },
+    "cv": {
+      "mean_cm": 99.69024272066972,
+      "p95_cm": 207.98719974759342
+    },
+    "learned": {
+      "mean_cm": 68.55810345509212,
+      "p95_cm": 211.76307411795094
+    }
+  },
+  "per_archetype": {
+    "commuter": {
+      "frozen": {
+        "mean_cm": 71.50782181100145,
+        "p95_cm": 110.00000000000003
+      },
+      "cv": {
+        "mean_cm": 76.98013369313836,
+        "p95_cm": 192.4412388314321
+      },
+      "learned": {
+        "mean_cm": 62.13194662133621,
+        "p95_cm": 177.07408641743808
+      }
+    },
+    "patroller": {
+      "frozen": {
+        "mean_cm": 96.81104335149239,
+        "p95_cm": 100.00000000000013
+      },
+      "cv": {
+        "mean_cm": 98.84779559243778,
+        "p95_cm": 232.72466927308867
+      },
+      "learned": {
+        "mean_cm": 70.5297269021414,
+        "p95_cm": 261.7859270423343
+      }
+    },
+    "wanderer": {
+      "frozen": {
+        "mean_cm": 116.36160344137052,
+        "p95_cm": 130.000000000001
+      },
+      "cv": {
+        "mean_cm": 150.57532838769257,
+        "p95_cm": 246.26391646388743
+      },
+      "learned": {
+        "mean_cm": 94.32573210579196,
+        "p95_cm": 273.6082204703108
+      }
+    },
+    "loiterer": {
+      "frozen": {
+        "mean_cm": 61.93566651876213,
+        "p95_cm": 80.00000000000011
+      },
+      "cv": {
+        "mean_cm": 71.71946303848961,
+        "p95_cm": 304.35451198636616
+      },
+      "learned": {
+        "mean_cm": 47.00518371476463,
+        "p95_cm": 191.40453016584192
+      }
+    }
+  },
+  "per_regime": {
+    "steady": {
+      "frozen": {
+        "mean_cm": 82.25138683755927,
+        "p95_cm": 130.0000000000006
+      },
+      "cv": {
+        "mean_cm": 72.52356367359238,
+        "p95_cm": 202.5925022790517
+      },
+      "learned": {
+        "mean_cm": 64.97132834228506,
+        "p95_cm": 203.5026989474055
+      }
+    },
+    "changing speed": {
+      "frozen": {
+        "mean_cm": 144.2233551868553,
+        "p95_cm": 638.5333759173964
+      },
+      "cv": {
+        "mean_cm": 449.8216871989232,
+        "p95_cm": 678.7352966589665
+      },
+      "learned": {
+        "mean_cm": 114.7854229257395,
+        "p95_cm": 546.7208003759101
+      }
+    }
+  },
+  "learned_patterns": [
+    {
+      "archetype": "commuter",
+      "samples": 832,
+      "mean_speed_mps": 0.54,
+      "speed_std_mps": 0.061,
+      "fraction_standing_still": 0.002
+    },
+    {
+      "archetype": "patroller",
+      "samples": 1461,
+      "mean_speed_mps": 0.62,
+      "speed_std_mps": 2.764,
+      "fraction_standing_still": 0.0
+    },
+    {
+      "archetype": "wanderer",
+      "samples": 1664,
+      "mean_speed_mps": 0.813,
+      "speed_std_mps": 3.384,
+      "fraction_standing_still": 0.005
+    },
+    {
+      "archetype": "loiterer",
+      "samples": 1028,
+      "mean_speed_mps": 0.463,
+      "speed_std_mps": 2.769,
+      "fraction_standing_still": 0.303
+    }
+  ]
+}
