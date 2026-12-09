@@ -1,0 +1,156 @@
+{
+  "counts": [
+    1,
+    2,
+    4,
+    8,
+    12,
+    16
+  ],
+  "curve": [
+    {
+      "houses": 1,
+      "arm": "clean",
+      "train_samples": 819,
+      "learned_cm": 59.76,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 1,
+      "arm": "noisy",
+      "train_samples": 819,
+      "learned_cm": 57.62,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 1,
+      "arm": "denoised",
+      "train_samples": 819,
+      "learned_cm": 57.43,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 2,
+      "arm": "clean",
+      "train_samples": 1615,
+      "learned_cm": 53.83,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 2,
+      "arm": "noisy",
+      "train_samples": 1615,
+      "learned_cm": 55.17,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 2,
+      "arm": "denoised",
+      "train_samples": 1615,
+      "learned_cm": 53.53,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 4,
+      "arm": "clean",
+      "train_samples": 3250,
+      "learned_cm": 40.35,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 4,
+      "arm": "noisy",
+      "train_samples": 3250,
+      "learned_cm": 43.61,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 4,
+      "arm": "denoised",
+      "train_samples": 3250,
+      "learned_cm": 42.8,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 8,
+      "arm": "clean",
+      "train_samples": 6497,
+      "learned_cm": 31.82,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 8,
+      "arm": "noisy",
+      "train_samples": 6497,
+      "learned_cm": 39.97,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 8,
+      "arm": "denoised",
+      "train_samples": 6497,
+      "learned_cm": 37.52,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 12,
+      "arm": "clean",
+      "train_samples": 9789,
+      "learned_cm": 28.78,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 12,
+      "arm": "noisy",
+      "train_samples": 9789,
+      "learned_cm": 39.06,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 12,
+      "arm": "denoised",
+      "train_samples": 9789,
+      "learned_cm": 35.24,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 16,
+      "arm": "clean",
+      "train_samples": 13008,
+      "learned_cm": 29.91,
+      "constant_velocity_cm": 39.61,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 16,
+      "arm": "noisy",
+      "train_samples": 13008,
+      "learned_cm": 39.44,
+      "constant_velocity_cm": 52.4,
+      "frozen_cm": 54.52
+    },
+    {
+      "houses": 16,
+      "arm": "denoised",
+      "train_samples": 13008,
+      "learned_cm": 36.21,
+      "constant_velocity_cm": 45.23,
+      "frozen_cm": 54.52
+    }
+  ]
+}

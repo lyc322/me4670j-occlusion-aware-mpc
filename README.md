@@ -169,6 +169,26 @@ The least-motion route is shorter, but on floor 0 it crawls through a corner for
 0.1271 Wh including the lift). Details, and the docking dead band this exposed,
 are in `MULTILEVEL_NOTES.md`.
 
+### 3e. The gauntlet, and a learning curve
+
+`simulation/gauntlet.py` builds a house that is hard on purpose: single-block
+rooms, doorways reduced to a spanning tree so every route funnels through the same
+doors, start and dock forced into opposite corners, and fourteen things moving at
+once with delays spread over the robot's own travel time. `experiments/gauntlet_demo.py`
+runs the four controllers through it; `experiments/learning_curve.py` fits the
+behaviour model on 1 to 16 houses and measures the same unseen houses each time.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.gauntlet_demo
+.venv\Scripts\python.exe -m experiments.learning_curve
+.venv\Scripts\python.exe -m unittest tests.test_gauntlet -v
+```
+
+On the gauntlet, methods A and B collide at 17 s while C and D dock with 4-8 cm of
+clearance in about 29 s. The learning curve starts *worse* than constant velocity
+with one house of experience and crosses it around four houses, then flattens at
+twelve. Details and the per-arm table are in `GAUNTLET_NOTES.md`.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |

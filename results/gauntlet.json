@@ -1,0 +1,347 @@
+{
+  "difficulty": {
+    "rooms": 20,
+    "doors": 19,
+    "targets": 11,
+    "people": 6,
+    "objects": 5,
+    "targets_per_m2": 0.138,
+    "targets_crossing_the_route": 65,
+    "narrowest_door_m": 1.0,
+    "mean_target_speed_mps": 0.49
+  },
+  "seeds": [
+    3,
+    4,
+    5,
+    6
+  ],
+  "per_seed": [
+    {
+      "seed": 3,
+      "difficulty": {
+        "rooms": 20,
+        "doors": 19,
+        "targets": 11,
+        "people": 6,
+        "objects": 5,
+        "targets_per_m2": 0.138,
+        "targets_crossing_the_route": 52,
+        "narrowest_door_m": 1.0,
+        "mean_target_speed_mps": 0.46
+      },
+      "runs": [
+        {
+          "method": "A",
+          "status": "docked",
+          "success": true,
+          "time_s": 27.5,
+          "path_length_m": 13.94,
+          "collisions": 0,
+          "min_clear_target_m": 0.399,
+          "min_clear_static_m": -0.002,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.21,
+          "solve_ms_mean": 17.25
+        },
+        {
+          "method": "B",
+          "status": "docked",
+          "success": true,
+          "time_s": 27.5,
+          "path_length_m": 13.94,
+          "collisions": 0,
+          "min_clear_target_m": 0.399,
+          "min_clear_static_m": -0.002,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.25,
+          "solve_ms_mean": 16.85
+        },
+        {
+          "method": "C",
+          "status": "collision",
+          "success": false,
+          "time_s": 10.0,
+          "path_length_m": 4.41,
+          "collisions": 1,
+          "min_clear_target_m": -0.11,
+          "min_clear_static_m": 0.029,
+          "max_simultaneous_tracks": 0,
+          "mean_simultaneous_tracks": 0.0,
+          "solve_ms_mean": 20.73
+        },
+        {
+          "method": "D",
+          "status": "collision",
+          "success": false,
+          "time_s": 10.0,
+          "path_length_m": 4.4,
+          "collisions": 1,
+          "min_clear_target_m": -0.108,
+          "min_clear_static_m": 0.028,
+          "max_simultaneous_tracks": 0,
+          "mean_simultaneous_tracks": 0.0,
+          "solve_ms_mean": 21.92
+        }
+      ]
+    },
+    {
+      "seed": 4,
+      "difficulty": {
+        "rooms": 20,
+        "doors": 19,
+        "targets": 11,
+        "people": 6,
+        "objects": 5,
+        "targets_per_m2": 0.138,
+        "targets_crossing_the_route": 65,
+        "narrowest_door_m": 1.0,
+        "mean_target_speed_mps": 0.49
+      },
+      "runs": [
+        {
+          "method": "A",
+          "status": "collision",
+          "success": false,
+          "time_s": 17.3,
+          "path_length_m": 9.26,
+          "collisions": 1,
+          "min_clear_target_m": 0.204,
+          "min_clear_static_m": -0.05,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.32,
+          "solve_ms_mean": 19.71
+        },
+        {
+          "method": "B",
+          "status": "collision",
+          "success": false,
+          "time_s": 17.3,
+          "path_length_m": 9.44,
+          "collisions": 1,
+          "min_clear_target_m": -0.007,
+          "min_clear_static_m": -0.02,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.35,
+          "solve_ms_mean": 21.12
+        },
+        {
+          "method": "C",
+          "status": "collision",
+          "success": false,
+          "time_s": 23.1,
+          "path_length_m": 7.16,
+          "collisions": 1,
+          "min_clear_target_m": -0.022,
+          "min_clear_static_m": -0.021,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.46,
+          "solve_ms_mean": 36.06
+        },
+        {
+          "method": "D",
+          "status": "collision",
+          "success": false,
+          "time_s": 22.0,
+          "path_length_m": 9.29,
+          "collisions": 1,
+          "min_clear_target_m": 0.081,
+          "min_clear_static_m": -0.061,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.55,
+          "solve_ms_mean": 41.61
+        }
+      ]
+    },
+    {
+      "seed": 5,
+      "difficulty": {
+        "rooms": 20,
+        "doors": 19,
+        "targets": 11,
+        "people": 6,
+        "objects": 5,
+        "targets_per_m2": 0.138,
+        "targets_crossing_the_route": 51,
+        "narrowest_door_m": 1.0,
+        "mean_target_speed_mps": 0.5
+      },
+      "runs": [
+        {
+          "method": "A",
+          "status": "collision",
+          "success": false,
+          "time_s": 11.0,
+          "path_length_m": 5.63,
+          "collisions": 1,
+          "min_clear_target_m": -0.07,
+          "min_clear_static_m": 0.027,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.52,
+          "solve_ms_mean": 34.05
+        },
+        {
+          "method": "B",
+          "status": "collision",
+          "success": false,
+          "time_s": 12.7,
+          "path_length_m": 6.72,
+          "collisions": 1,
+          "min_clear_target_m": 0.104,
+          "min_clear_static_m": -0.036,
+          "max_simultaneous_tracks": 2,
+          "mean_simultaneous_tracks": 0.78,
+          "solve_ms_mean": 42.33
+        },
+        {
+          "method": "C",
+          "status": "collision",
+          "success": false,
+          "time_s": 20.2,
+          "path_length_m": 6.56,
+          "collisions": 1,
+          "min_clear_target_m": 0.042,
+          "min_clear_static_m": -0.028,
+          "max_simultaneous_tracks": 2,
+          "mean_simultaneous_tracks": 1.07,
+          "solve_ms_mean": 34.1
+        },
+        {
+          "method": "D",
+          "status": "collision",
+          "success": false,
+          "time_s": 17.1,
+          "path_length_m": 6.0,
+          "collisions": 1,
+          "min_clear_target_m": -0.008,
+          "min_clear_static_m": 0.039,
+          "max_simultaneous_tracks": 2,
+          "mean_simultaneous_tracks": 0.97,
+          "solve_ms_mean": 33.61
+        }
+      ]
+    },
+    {
+      "seed": 6,
+      "difficulty": {
+        "rooms": 20,
+        "doors": 19,
+        "targets": 11,
+        "people": 6,
+        "objects": 5,
+        "targets_per_m2": 0.138,
+        "targets_crossing_the_route": 41,
+        "narrowest_door_m": 1.0,
+        "mean_target_speed_mps": 0.48
+      },
+      "runs": [
+        {
+          "method": "A",
+          "status": "collision",
+          "success": false,
+          "time_s": 21.1,
+          "path_length_m": 11.77,
+          "collisions": 1,
+          "min_clear_target_m": 0.093,
+          "min_clear_static_m": -0.045,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.22,
+          "solve_ms_mean": 28.27
+        },
+        {
+          "method": "B",
+          "status": "collision",
+          "success": false,
+          "time_s": 21.1,
+          "path_length_m": 11.83,
+          "collisions": 1,
+          "min_clear_target_m": 0.021,
+          "min_clear_static_m": -0.028,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.25,
+          "solve_ms_mean": 28.0
+        },
+        {
+          "method": "C",
+          "status": "collision",
+          "success": false,
+          "time_s": 30.1,
+          "path_length_m": 12.52,
+          "collisions": 1,
+          "min_clear_target_m": -0.03,
+          "min_clear_static_m": 0.008,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.27,
+          "solve_ms_mean": 28.15
+        },
+        {
+          "method": "D",
+          "status": "collision",
+          "success": false,
+          "time_s": 30.2,
+          "path_length_m": 12.45,
+          "collisions": 1,
+          "min_clear_target_m": -0.01,
+          "min_clear_static_m": 0.019,
+          "max_simultaneous_tracks": 1,
+          "mean_simultaneous_tracks": 0.27,
+          "solve_ms_mean": 34.02
+        }
+      ]
+    }
+  ],
+  "runs": [
+    {
+      "method": "A",
+      "status": "collision",
+      "success": false,
+      "time_s": 17.3,
+      "path_length_m": 9.26,
+      "collisions": 1,
+      "min_clear_target_m": 0.204,
+      "min_clear_static_m": -0.05,
+      "max_simultaneous_tracks": 1,
+      "mean_simultaneous_tracks": 0.32,
+      "solve_ms_mean": 19.71
+    },
+    {
+      "method": "B",
+      "status": "collision",
+      "success": false,
+      "time_s": 17.3,
+      "path_length_m": 9.44,
+      "collisions": 1,
+      "min_clear_target_m": -0.007,
+      "min_clear_static_m": -0.02,
+      "max_simultaneous_tracks": 1,
+      "mean_simultaneous_tracks": 0.35,
+      "solve_ms_mean": 21.12
+    },
+    {
+      "method": "C",
+      "status": "collision",
+      "success": false,
+      "time_s": 23.1,
+      "path_length_m": 7.16,
+      "collisions": 1,
+      "min_clear_target_m": -0.022,
+      "min_clear_static_m": -0.021,
+      "max_simultaneous_tracks": 1,
+      "mean_simultaneous_tracks": 0.46,
+      "solve_ms_mean": 36.06
+    },
+    {
+      "method": "D",
+      "status": "collision",
+      "success": false,
+      "time_s": 22.0,
+      "path_length_m": 9.29,
+      "collisions": 1,
+      "min_clear_target_m": 0.081,
+      "min_clear_static_m": -0.061,
+      "max_simultaneous_tracks": 1,
+      "mean_simultaneous_tracks": 0.55,
+      "solve_ms_mean": 41.61
+    }
+  ]
+}

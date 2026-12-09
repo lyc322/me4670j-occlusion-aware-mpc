@@ -397,9 +397,33 @@ def _keep_connected(plan, pairs, doors, segments, rng, door_width):
     return doors
 
 
+def _spanning_tree_edges(plan, pairs, rng):
+    """A randomised spanning tree over the room graph (a maze, not a hall)."""
+    graph = {room.index: [] for room in plan.rooms}
+    for a, b in pairs:
+        graph[a].append(b)
+        graph[b].append(a)
+    start = plan.rooms[0].index
+    seen = {start}
+    tree = set()
+    stack = [start]
+    while stack:
+        node = stack[-1]
+        options = [nxt for nxt in graph[node] if nxt not in seen]
+        if not options:
+            stack.pop()
+            continue
+        nxt = int(options[int(rng.integers(0, len(options)))])
+        seen.add(nxt)
+        tree.add((min(node, nxt), max(node, nxt)))
+        stack.append(nxt)
+    return tree
+
+
 def generate_floorplan(seed: int, cols: int = 5, rows: int = 4, width: float = 10.0,
                        height: float = 8.0, door_width: float = 1.0,
                        extra_door_probability: float = 0.35,
+                       door_policy: str = "all",
                        max_room_blocks: int = MAX_ROOM_BLOCKS) -> FloorPlan:
     """A house of polyomino rooms, connected by doorways."""
     rng = np.random.default_rng(seed)
@@ -411,6 +435,13 @@ def generate_floorplan(seed: int, cols: int = 5, rows: int = 4, width: float = 1
                       _merge_blocks(cols, rows, rng, max_room_blocks=max_room_blocks))]
     segments = _wall_segments(plan)
     pairs = _adjacent_pairs(segments)
+    if door_policy == "tree":
+        # keep only a spanning tree of the room graph, so every route funnels
+        # through the same doorways
+        tree = _spanning_tree_edges(plan, pairs, rng)
+        pairs = [(a, b) for (a, b) in pairs
+                 if (a, b) in tree or rng.random() < extra_door_probability]
+        extra_door_probability = 0.0
     for a, b in pairs:
         door = _pick_door(plan, segments, a, b, rng, door_width)
         if door is not None:
