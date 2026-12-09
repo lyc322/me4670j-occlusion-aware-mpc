@@ -36,11 +36,16 @@ construction, so the classifier is mostly a speed/acceleration classifier; the
 geometric features alone barely beat chance. The *prediction* result is the one
 that matters, and it holds with the layout-invariant feature set only.
 
-The constant-velocity column is the point: on a target that changes speed it
-degrades to 4.5 m of error, which matches the earlier finding on the guide map
-(`results/prediction_under_acceleration.md`) that a frozen target beats a
-constant-velocity one whenever the speed is not constant. A learned routine prior
-is what replaces that failure mode.
+The constant-velocity column is the point of this table: on NPCs that change speed
+it degrades to 4.5 m of error, while a model that has learned the routine stays at
+1.1 m. This is a different measurement from the guide-map study in
+`results/prediction_under_acceleration.md`, and the two disagree in an instructive
+way - there, constant velocity keeps a x1.21 edge on an accelerating target and
+only loses when the target stops in the robot's path. The difference is the data:
+these NPCs turn at doorways, loop back through rooms and pause, so a straight-line
+rollout is wrong far more often than on a corridor target. A learned routine prior
+is what replaces that failure mode; on the corridor targets it would buy much
+less.
 
 ## Honest limits
 
