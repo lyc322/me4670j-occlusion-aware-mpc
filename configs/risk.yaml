@@ -26,3 +26,4 @@ narrow_aperture: 2.0        # free width [m] below which an opening counts as "n
                             # (1.6 m doorway / 1.0-1.5 m wall-tip gap yes, the 2.5 m+ open corner no)
 narrow_hold_margin: 1.4     # stand-off used for a narrow opening (0.8 m is the default)
 peek_time: 0.8              # s the robot must stay stopped before entering a narrow opening
+release_radius: 2.5        # an observed target closer than this releases the stand-off

@@ -104,6 +104,7 @@ footer { margin-top:4em; padding-top:1.2em; border-top:1px solid var(--line);
 <li><a href="#86">8.6 随机实例与配对统计（主结果）</a></li>
 <li><a href="#86b-d1v2">8.6b D1：把"固定保持点"换成"自适应通行"（V2 方法扩展）</a></li>
 <li><a href="#86c-ed2">8.6c E（D2）：可达集风险 + 预观测行为</a></li>
+<li><a href="#86d-f">8.6d F：把两套风险按"有没有空间退后"混合起来</a></li>
 <li><a href="#87-mujoco">8.7 三维传感（MuJoCo）</a></li>
 <li><a href="#88">8.8 匀速预测在变速目标上的代价</a></li>
 <li><a href="#89-10-hz">8.9 端到端控制周期时延（对 10 Hz 的诚实评估）</a></li>
@@ -1706,6 +1707,132 @@ A 把目标冻结在观测位置，于是"从目标前面绕过去"这个决策�
 </ul>
 <p><strong>怎么选</strong>：如果指标是"成功率/碰撞"，用 E；如果指标是"最小间隙"（例如人机共处、贴近作业），
 C 仍然是更好的选择。把两者的差当作"安全裕度 ↔ 通过率"的可调旋钮，比强行宣布某一种更好更诚实。</p>
+<h3 id="86d-f">8.6d F：把两套风险按"有没有空间退后"混合起来</h3>
+<p>§8.6c 的 E 用可达集风险换来了成功率，代价是 L 型走廊的间隙（0.68 → 0.19 m）。观察 C 与 E 的差别，
+真正的分界不是"风险模型"，而是<strong>机器人还有没有空间退后观察</strong>：</p>
+<ul>
+<li>C 的 0.8 m 保持点只有在"退后能看到盲区出口"时才有意义（L 型走廊）；</li>
+<li>在那个 0.2 m 挤压走廊里，同样的 0.8 m 保持点把机器人放进了目标的必经通道，于是被从背后撞；</li>
+<li>门洞里，停在门内侧看到的还是门框，必须<strong>在门外</strong>停——这属于"停在哪"，不是"敢不敢停"。</li>
+</ul>
+<p>F 把三条规则拼在一起（<code>configs/methods.yaml</code> 的 <code>F</code>，<code>hybrid: true</code>）：</p>
+<ol>
+<li><strong>风险</strong>：始终用可达集（E 的那套），因为它在贴脸几何里才起作用；</li>
+<li><strong>保持点</strong>：只有在<strong>仍然看不见目标</strong>（2.5 m 内没有已确认航迹）且开口较宽时才加 0.8 m 退避——
+   退避的目的是"买一次观察"，一旦目标已经看见，再退就只是把自己送进它的路；</li>
+<li><strong>窄口</strong>（自由宽度 &lt; 2.0 m）：退到 1.4 m 外并强制停满 0.8 s 再通行。</li>
+</ol>
+<p><strong>结果（同一批 60 个实例）</strong></p>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>成功</th>
+<th>碰撞</th>
+<th>平均时间</th>
+<th>间隙中位数</th>
+<th>间隙 p5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>52/60 = 86.7 % [79.9, 93.5]</td>
+<td>8</td>
+<td>28.8 s</td>
+<td>0.22 m</td>
+<td>-0.02 m</td>
+</tr>
+<tr>
+<td>D</td>
+<td>54/60 = 90.0 % [79.9, 95.3]</td>
+<td>6</td>
+<td>28.7 s</td>
+<td>0.27 m</td>
+<td>-0.01 m</td>
+</tr>
+<tr>
+<td>E</td>
+<td>58/60 = 96.7 % [88.6, 99.1]</td>
+<td>2</td>
+<td>26.5 s</td>
+<td>0.11 m</td>
+<td>+0.01 m</td>
+</tr>
+<tr>
+<td><strong>F（混合）</strong></td>
+<td><strong>58/60 = 96.7 %</strong> [88.6, 99.1]</td>
+<td><strong>2</strong></td>
+<td>27.7 s</td>
+<td><strong>0.30 m</strong></td>
+<td><strong>+0.03 m</strong></td>
+</tr>
+</tbody>
+</table>
+<p>配对：C→F 赢 2 输 8（p = 0.109）；D→F 赢 2 输 6（p = 0.289）；<strong>E↔F 2:2（p = 1.000）</strong>，
+F 多花 1.1 s、间隙高 0.10 m。</p>
+<p><strong>逐场景（成功数 / 间隙中位数）</strong></p>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>C</th>
+<th>D</th>
+<th>E</th>
+<th><strong>F</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>blind_wall1_fast</td>
+<td>5/10 (0.41)</td>
+<td>7/10 (0.75)</td>
+<td>10/10 (0.83)</td>
+<td><strong>10/10 (0.62)</strong></td>
+</tr>
+<tr>
+<td>corner</td>
+<td>10/10 (0.21)</td>
+<td>10/10 (0.25)</td>
+<td>9/10 (0.08)</td>
+<td>9/10 (0.17)</td>
+</tr>
+<tr>
+<td>corner_fast</td>
+<td>10/10 (0.68)</td>
+<td>10/10 (0.67)</td>
+<td>10/10 (0.19)</td>
+<td><strong>10/10 (0.75)</strong></td>
+</tr>
+<tr>
+<td>corner_two</td>
+<td>10/10 (0.34)</td>
+<td>10/10 (0.32)</td>
+<td>10/10 (0.10)</td>
+<td><strong>10/10 (0.29)</strong></td>
+</tr>
+<tr>
+<td>general_door</td>
+<td>7/10 (0.09)</td>
+<td>7/10 (0.09)</td>
+<td>10/10 (0.12)</td>
+<td>9/10 (0.13)</td>
+</tr>
+<tr>
+<td>general_pillar</td>
+<td>10/10 (0.06)</td>
+<td>10/10 (0.06)</td>
+<td>9/10 (0.07)</td>
+<td><strong>10/10 (0.07)</strong></td>
+</tr>
+</tbody>
+</table>
+<p>F 拿到了 E 的成功率，同时把 L 型走廊的间隙拿回来（<code>corner_fast</code> 0.19 → 0.75 m），
+并且<strong>间隙 p5 为正（+0.03 m）——这是四个方法里唯一没有"贴脸"样本的</strong>。
+代价是比 E 慢 1.1 s（多退、多等），以及在 <code>corner</code>/<code>general_door</code> 上各少 1 次（E 是 10/10）。</p>
+<p><strong>必须声明的局限</strong>：<code>narrow_aperture = 2.0 m</code> 与 <code>release_radius = 2.5 m</code> 是看着这两类场景定的，
+所以 F 的这组数字是<strong>发展集结果</strong>，不再是"未见地图的泛化测试"；两张"未见地图"已经被用于调参。
+要声称 F 更好，需要在新的地图/参数范围上重跑（<code>Robotics_MPC_Next_Steps.md</code> 的 P5）。</p>
 <h3 id="87-mujoco">8.7 三维传感（MuJoCo）</h3>
 <p>把同一张 YAML 地图挤成 3D box（墙高 1.0 m、家具 0.7 m、边界环内侧精确落在 0/10、0/8 m 上），
 传感器放在 0.24 m 高处打水平 3D 射线；<code>simulation/mujoco_lidar.py</code> 是 <code>Lidar</code> 的子类，只重写

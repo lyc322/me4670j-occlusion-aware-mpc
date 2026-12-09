@@ -65,3 +65,23 @@ E:
   yield_offset: false
   reach_risk: true
   peek: true
+
+# ---------------------------------------------------------------------------
+# F (hybrid): C's occlusion-boundary risk in wide openings, D2's reachability
+# risk (plus the pre-observation hold) in narrow ones.  The switch is purely
+# geometric - the free width of the opening, measured from the map - so the two
+# behaviours do not have to be traded against each other by hand.
+F:
+  name: Hybrid boundary/reachability risk (C in wide openings, D2 in narrow ones)
+  use_velocity: true
+  coast_frames: 6
+  occlusion: true
+  speed_envelope: true
+  risk_clearance: true
+  min_vcap: 0.0
+  directional_block: true
+  escape_commit: false
+  yield_offset: false
+  reach_risk: true
+  peek: true
+  hybrid: true

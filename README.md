@@ -211,7 +211,11 @@ to hold - `blind_wall1_fast` (55 % vs 100 %) and the unseen doorway map (80 % vs
 Two follow-ups attack that: **D1** (true stop + directional commit gating) fixes 2/10 of the
 `blind_wall1_fast` failures, and **E / D2** (reachability-driven speed cap + a pre-observation
 "stop and look" before narrow openings) fixes both failure scenes (12/20 -> 20/20) at the
-price of the L-corner clearance margin - see `REPORT_zh.md` 8.6b/8.6c.
+price of the L-corner clearance margin.  **F** then mixes the two: reachability risk
+everywhere, C's 0.8 m stand-off only while the robot is still blind, and an extra
+1.4 m hold plus a mandatory 0.8 s look before narrow openings.  F keeps E's success
+(58/60) *and* C's margins (median clearance 0.30 m, p5 +0.03 m) - see `REPORT_zh.md`
+8.6b/8.6c/8.6d.
 on the traced failure instance D docks where C collides (`tests/test_adaptive.py`).
 
 Two extras, both additive:

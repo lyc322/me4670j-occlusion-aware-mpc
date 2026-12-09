@@ -87,6 +87,7 @@ class RiskModel:
         self.narrow_aperture = float(risk_cfg.get("narrow_aperture", 1.2))
         self.narrow_hold_margin = float(risk_cfg.get("narrow_hold_margin", 1.4))
         self.peek_time = float(risk_cfg.get("peek_time", 0.8))
+        self.release_radius = float(risk_cfg.get("release_radius", 2.5))
         self._capped_since: float | None = None
         self._dt_hint = 0.1
         self._commit_until = -1e9
@@ -209,7 +210,7 @@ class RiskModel:
             if state is None:
                 return out
             dists = self.reach_distances(analysis, predicted_xy)
-            clearance = self.reference_clearance() + self.reach_margin
+            clearance = self.reference_clearance() + self.reach_margin + hold
         else:
             if shadow is None:
                 return out
