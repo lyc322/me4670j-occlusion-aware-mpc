@@ -37,3 +37,7 @@ results/benchmark_random_D.json
 results/*_slim.json
 results/benchmark_random_6inst.json
 
+
+# per-step logs of the D2 run (the _runs.csv next to it has every scalar)
+results/benchmark_random_E.json
+
