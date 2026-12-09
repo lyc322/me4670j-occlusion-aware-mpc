@@ -44,3 +44,24 @@ D:
   directional_block: true    # a target behind does not block the commit
   escape_commit: false       # dashing away does not work when the target is faster
   yield_offset: false        # tested: pulling 1.2 m aside on detection did not help (see report)
+
+# ---------------------------------------------------------------------------
+# E (D2, V2 extension): reachability-driven risk + pre-observation behaviour.
+#   reach_risk  the speed cap is inverted at the distance to the *time-indexed*
+#               hidden-target reachable set instead of the occlusion boundary
+#   peek        when the opening ahead is narrower than risk.narrow_aperture the
+#               robot holds further back (narrow_hold_margin) and must stay stopped
+#               for risk.peek_time before the commit window may open
+E:
+  name: Reachability-constrained + pre-observation (D2)
+  use_velocity: true
+  coast_frames: 6
+  occlusion: true
+  speed_envelope: true
+  risk_clearance: true
+  min_vcap: 0.0
+  directional_block: true
+  escape_commit: false
+  yield_offset: false
+  reach_risk: true
+  peek: true

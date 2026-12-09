@@ -208,7 +208,10 @@ What that means, in one paragraph: prediction is the only statistically signific
 the occlusion layer does **not** beat the predictor on success rate, but it dominates the L-corner
 scenes (100 % vs 65-95 % with 3-6x the clearance) and it loses where the corridor leaves no room
 to hold - `blind_wall1_fast` (55 % vs 100 %) and the unseen doorway map (80 % vs 100 %).
-Adding **D1** (true stop + directional commit gating, `configs/methods.yaml`) fixes part of that:
+Two follow-ups attack that: **D1** (true stop + directional commit gating) fixes 2/10 of the
+`blind_wall1_fast` failures, and **E / D2** (reachability-driven speed cap + a pre-observation
+"stop and look" before narrow openings) fixes both failure scenes (12/20 -> 20/20) at the
+price of the L-corner clearance margin - see `REPORT_zh.md` 8.6b/8.6c.
 on the traced failure instance D docks where C collides (`tests/test_adaptive.py`).
 
 Two extras, both additive:

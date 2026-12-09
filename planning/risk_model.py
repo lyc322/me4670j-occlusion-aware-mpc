@@ -40,6 +40,33 @@ import numpy as np
 from scipy import ndimage
 
 
+def aperture_width(world, point, tangent, half_span: float = 2.5, step: float = 0.05,
+                   radius: float = 0.0) -> float:
+    """Free width of the corridor through ``point``, measured across ``tangent``.
+
+    Used by the pre-observation behaviour: a 1.6 m doorway and an open room can have the
+    same distance to the occlusion boundary but not the same "can I stop here and see
+    something useful".  Walking both normals until the first obstacle is cheap and exact
+    for the axis-aligned world.
+    """
+    tangent = np.asarray(tangent, dtype=float)
+    norm = float(np.linalg.norm(tangent))
+    if norm < 1e-9:
+        return 0.0
+    tangent = tangent / norm
+    normal = np.array([-tangent[1], tangent[0]])
+    total = 0.0
+    for sign in (1.0, -1.0):
+        distance = 0.0
+        while distance < half_span:
+            probe = np.asarray(point, dtype=float) + sign * normal * (distance + step)
+            if not world.is_static_free(probe, radius):
+                break
+            distance += step
+        total += distance
+    return total
+
+
 class RiskModel:
     def __init__(self, risk_cfg: dict, robot_cfg: dict):
         self.v_hidden = float(risk_cfg["v_hidden"])
@@ -54,6 +81,14 @@ class RiskModel:
         self.commit_window = float(risk_cfg.get("commit_window", 1.8))
         self.block_radius = float(risk_cfg.get("block_radius", 1.2))
         self.block_timeout = float(risk_cfg.get("block_timeout", 3.0))
+        # D2: reachability-driven risk and the pre-observation (peek) behaviour
+        self.reach_margin = float(risk_cfg.get("reach_margin", 0.10))
+        self.reach_min_vcap = float(risk_cfg.get("reach_min_vcap", 0.12))
+        self.narrow_aperture = float(risk_cfg.get("narrow_aperture", 1.2))
+        self.narrow_hold_margin = float(risk_cfg.get("narrow_hold_margin", 1.4))
+        self.peek_time = float(risk_cfg.get("peek_time", 0.8))
+        self._capped_since: float | None = None
+        self._dt_hint = 0.1
         self._commit_until = -1e9
         self.a = float(robot_cfg["a_brake"])
         self.tau = float(robot_cfg["tau_delay"])
@@ -133,64 +168,90 @@ class RiskModel:
     # ------------------------------------------------------- speed envelope
     def reset(self) -> None:
         self._commit_until = -1e9
+        self._capped_since = None
 
     def speed_envelope(self, analysis, predicted_xy: np.ndarray, v_prev: float,
                        dt: float, horizon: int, now: float = 0.0,
                        blocked: bool = False, escape: bool = False,
-                       commit_speed: float | None = None) -> dict:
+                       commit_speed: float | None = None,
+                       risk_mode: str = "shadow", hold_margin: float | None = None,
+                       peek_time: float = 0.0) -> dict:
         """Per-step speed cap profile for the next ``horizon`` MPC steps.
 
-        For every predicted step ``k`` the guide's braking law is inverted at the
-        clearance to the occlusion boundary of that step: the robot may only drive as
-        fast as it can still stop before a hidden target could reach its path there.
-        The profile is relaxed to what the acceleration limit can actually reach from
-        ``v_prev`` (so it can be imposed as a hard bound), and uses a *peek-and-go*
-        policy instead of a permanent floor: once the envelope has brought the robot to
-        a stop outside a blind corner and nothing is tracked nearby, a short commit
-        window opens and the robot crosses quickly (short exposure) instead of creeping
-        through the danger zone - creeping maximises the time it could be hit.
+        ``risk_mode="shadow"`` (C/D1) inverts the guide's braking law at the distance to
+        the **occlusion boundary** of each predicted step - a proxy for "a hidden target
+        could come from there".  ``risk_mode="reach"`` (D2) inverts it at the distance to
+        the **time-indexed reachable set** instead: at step k the hidden target has had
+        k*dt seconds, so the constraint is physical (how fast could it actually be here)
+        rather than geometric (how far is the nearest shadow).
+
+        ``hold_margin`` overrides the configured stand-off (the pre-observation behaviour
+        holds further back when the opening is narrow), and ``peek_time`` forces the
+        robot to stay stopped that long before the commit window may open.
         """
         n = int(horizon)
+        self._dt_hint = float(dt)
         field = self.frontier_field(analysis)
-        shadow = analysis.state["d_shadow"] if analysis.state is not None else None
+        state = analysis.state
+        shadow = state["d_shadow"] if state is not None else None
         out = {"cap": np.full(n, self.v_max), "dists": np.full(n + 1, 1e3),
                "centres": np.zeros((2, n + 1)), "raw": np.full(n + 1, self.v_max),
-               "s_enter": None, "committed": False, "capped": False}
+               "s_enter": None, "committed": False, "capped": False, "peek_left": 0.0,
+               "risk_mode": risk_mode}
         if field is None and shadow is None:
             return out
         if field is not None:
             _, centres = self.horizon_threats(analysis, predicted_xy, field)
             out["centres"] = centres
-        if shadow is None:
-            return out
-        dists = np.array([float(analysis.sample_field(shadow, predicted_xy[:, k])[0])
-                          for k in range(n + 1)])
-        out["dists"] = dists
 
-        avail = dists - self.reference_clearance() - self.gap - self.hold_margin
+        hold = self.hold_margin if hold_margin is None else float(hold_margin)
+        if risk_mode == "reach":
+            if state is None:
+                return out
+            dists = self.reach_distances(analysis, predicted_xy)
+            clearance = self.reference_clearance() + self.reach_margin
+        else:
+            if shadow is None:
+                return out
+            dists = np.array([float(analysis.sample_field(shadow, predicted_xy[:, k])[0])
+                              for k in range(n + 1)])
+            clearance = self.reference_clearance() + self.gap + hold
+        out["dists"] = dists
+        out["clearance_used"] = clearance
+
+        avail = dists - clearance
         raw = np.array([self.braking_speed_cap(d) for d in avail])
         out["raw"] = raw
         out["s_enter"] = float(avail[0]) if avail[0] < 0.0 else None
         k = np.arange(n) + 1
         cap = np.maximum(raw[:n], v_prev - k * self.a * dt)
         out["capped"] = bool(cap.max() < self.hold_speed)
+        floor = self.reach_min_vcap if risk_mode == "reach" else self.min_vcap
+
+        if out["capped"]:
+            if self._capped_since is None:
+                self._capped_since = float(now)
+        else:
+            self._capped_since = None
+        if peek_time > 0.0 and self._capped_since is not None:
+            out["peek_left"] = max(0.0, float(peek_time) - (float(now) - self._capped_since))
+        else:
+            out["peek_left"] = 0.0
 
         if now < self._commit_until:
             out["committed"] = True
             out["cap"] = np.full(n, self.v_max)
             return out
-        if out["capped"] and (not blocked or escape):
-            # stopped outside a blind corner with nothing in sight -> commit to cross.
-            # ``escape`` (D1) overrides the block when something is closing from behind:
-            # driving away from a target that is already inside the hold zone is better
-            # than waiting at 0.05 m/s until it arrives.
+        if out["capped"] and (not blocked or escape) and out["peek_left"] <= 1e-9:
+            # stopped outside a blind corner, nothing in sight, and (if the opening is
+            # narrow) the look has lasted long enough -> commit to cross
             self._commit_until = now + self.commit_window
             out["committed"] = True
             speed = self.v_max if commit_speed is None else min(float(commit_speed),
                                                                self.v_max)
             out["cap"] = np.full(n, speed)
             return out
-        out["cap"] = np.clip(cap, self.min_vcap, self.v_max)
+        out["cap"] = np.clip(cap, floor, self.v_max)
         return out
 
     # ------------------------------------------------------------ diagnostics
@@ -213,10 +274,18 @@ class RiskModel:
         return hits / float(horizon + 1)
 
     def reach_fields(self, analysis):
-        """Per-sampled-step (distance, nearest cell) fields of the reachable sets."""
+        """Per-sampled-step (distance, nearest cell) fields of the reachable sets.
+
+        Cached on the analysis object: the simulator needs the same fields for the
+        ``risk_overlap`` metric, and D2 needs them for the speed envelope, so the nine
+        EDT calls per cycle are paid once.
+        """
         state = analysis.state
         if state is None:
             return []
+        cached = getattr(analysis, "_reach_fields_cache", None)
+        if cached is not None and cached[0] is state:
+            return cached[1]
         fields = []
         for mask in state["reach_masks"]:
             if not mask.any():
@@ -224,6 +293,32 @@ class RiskModel:
                 continue
             dist, indices = ndimage.distance_transform_edt(~mask, return_indices=True)
             fields.append((dist * analysis.res, indices))
+        analysis._reach_fields_cache = (state, fields)
         return fields
+
+    def reach_distances(self, analysis, predicted_xy: np.ndarray,
+                        dt: float | None = None) -> np.ndarray:
+        """Distance from each predicted step to the hidden target's reachable set.
+
+        At prediction step ``k`` the hidden target has had ``k*dt`` seconds to travel, so
+        the relevant set is the reachable mask for that time, not the union over the
+        horizon - the union would freeze the robot in every narrow aisle.
+        """
+        state = analysis.state
+        n = predicted_xy.shape[1]
+        if state is None or not state.get("reach_masks"):
+            return np.full(n, 1e3)
+        fields = self.reach_fields(analysis)
+        times = np.asarray(state.get("reach_times", []), dtype=float)
+        out = np.full(n, 1e3)
+        for k in range(n):
+            t_ahead = k * (self._dt_hint if dt is None else float(dt))
+            j = 0 if times.size == 0 else int(np.searchsorted(times, t_ahead, side="left"))
+            j = min(max(j, 0), max(len(fields) - 1, 0))
+            field = fields[j] if j < len(fields) else None
+            if field is None:
+                continue
+            out[k] = self.threat_for_point(analysis, field, predicted_xy[:, k])[0]
+        return out
 
 

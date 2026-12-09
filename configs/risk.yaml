@@ -19,4 +19,10 @@ block_radius: 1.2       # m, never commit while an observed target is this close
 block_timeout: 3.0      # s, if a patrolling target starves the robot for longer than
                         # this, cross anyway (the observed-target constraints still apply)
 
-
+# D2 (reachability risk) and the pre-observation behaviour
+reach_margin: 0.10          # extra clearance kept from the hidden target's reachable set
+reach_min_vcap: 0.12        # floor of the reach-based speed cap (avoids a dead stop far away)
+narrow_aperture: 2.0        # free width [m] below which an opening counts as "narrow"
+                            # (1.6 m doorway / 1.0-1.5 m wall-tip gap yes, the 2.5 m+ open corner no)
+narrow_hold_margin: 1.4     # stand-off used for a narrow opening (0.8 m is the default)
+peek_time: 0.8              # s the robot must stay stopped before entering a narrow opening
