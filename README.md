@@ -121,28 +121,35 @@ subclasses it and overrides only `scan`, so the whole closed loop can be moved t
 3D sensing with one line. `MERGE_NOTES.md` records where these files came from
 and what was deliberately not merged.
 
-### 3c. Floor-plan learning: procedural houses and NPC routines
+### 3c. Floor-plan learning: polyomino houses and learned behaviours
 
-`simulation/floorplan.py` generates a roguelike house for every seed - a 4 x 3
-grid of rooms with doorways from a random spanning tree, start and dock in
-different rooms - and an NPC grammar on top of it (commuter, patroller, wanderer,
-loiterer). It emits an ordinary `Scenario`, so the planner, MPC, tracker and risk
-model are untouched.
+`simulation/floorplan.py` tiles the map with 2 x 2 m blocks and merges them into
+rooms of one to three blocks, so a house is a set of polyomino rooms - squares,
+dominoes, L and T shapes - with doorways carved between them. It emits an ordinary
+`Scenario`, so the planner, MPC, tracker and risk model are untouched.
+`simulation/behaviors.py` names behaviour classes after the simulator's own motion
+modes (`loop`, `pingpong`, `stop`) plus the parameter regime, and adds moving
+objects (a cart shuttling inside a room) next to the people.
 
 ```powershell
-# train on 8 houses, predict on 4 unseen houses, compare with the two baselines
+# generator statistics over 40 houses
+.venv\Scripts\python.exe -m experiments.floorplan_stats --houses 40
+
+# learn behaviours on 8 houses, test on 4 unseen ones, three observation arms
 .venv\Scripts\python.exe -m experiments.floorplan_npc_learning
 
-# the generator's tests
-.venv\Scripts\python.exe -m unittest tests.test_floorplan -v
+# the generator and behaviour tests
+.venv\Scripts\python.exe -m unittest tests.test_floorplan tests.test_behaviors -v
 ```
 
-On held-out houses the learned routine model predicts the NPC's 2 s future 21 %
-better than "it stays put" and 31 % better than constant velocity; on targets
-whose speed changes, constant velocity degrades to 4.5 m of error and the learned
-model is 3.9x better. Details, including why the archetype classifier is easier
-than it looks and how to wire the model into the controller as a method D, are in
+Across 40 houses every generated scenario validates and every sampled house is
+plannable; rooms average 11.4 per house with 40 % squares, 44 % dominoes and 16 %
+L-shapes. On the unseen houses the learned predictor reaches 31.8 cm (95 % CI
+30.8-32.8) against 39.6 cm for constant velocity and 54.5 cm for a frozen target;
+3 cm of measurement noise costs it 8 cm, and a median filter gives back about a
+third of that. Details, including the per-class table and a noise sweep, are in
 `FLOORPLAN_NOTES.md`.
+
 ### 3d. Multi-level houses, battery energy, and two policies
 
 `simulation/multilevel.py` stacks generated plans into a house whose floors are

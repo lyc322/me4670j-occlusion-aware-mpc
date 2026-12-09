@@ -1,4 +1,4 @@
-﻿"""Multi-level houses: floors with height, connected by a lift.
+"""Multi-level houses: floors with height, connected by a lift.
 
 The guide's map is one plan view.  This module stacks plans instead: every level
 is an ordinary floor plan from ``simulation/floorplan.py``, with its own walls,
@@ -141,12 +141,11 @@ def generate_multilevel_house(seed: int, floors: int = 2, cols: int = 4, rows: i
         # the same plan-location on every floor so the shaft lines up
         if k == 0:
             # the shaft position is chosen once, on the ground floor: every floor
-            # shares the same room grid, so the same plan point is inside the
-            # corresponding room on the floor above, and a lift that does not line
-            # up would be useless
-            rooms = [(r, c) for r in range(rows) for c in range(cols)]
-            candidates = [room for room in rooms
-                          if room not in (plan.start_room, plan.dock_room)]
+            # shares the same block grid, so the same plan point is inside the
+            # corresponding room on the floor above, and a lift that did not line up
+            # would be useless
+            candidates = [room.index for room in plan.rooms
+                          if room.index not in (plan.start_room, plan.dock_room)]
             lift_room = candidates[int(rng.integers(0, len(candidates)))] if candidates \
                 else plan.start_room
             house.lift = Lift(xy=tuple(float(v) for v in plan.room_centre(lift_room)))

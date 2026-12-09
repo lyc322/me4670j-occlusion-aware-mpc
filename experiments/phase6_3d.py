@@ -29,27 +29,12 @@ import pathlib
 import numpy as np
 
 from experiments import scenarios
+from experiments.study_common import markdown_table
 from simulation.mujoco_lidar import MuJoCoLidar
 from simulation.mujoco_scene import MuJoCoScene
 from simulation.simulator import ClosedLoopSimulator
 from simulation.world import Circle
 
-
-def markdown_table(rows, columns, digits=3):
-    """Small local table renderer; ``columns`` is [(key, header), ...]."""
-    header = "| " + " | ".join(h for _, h in columns) + " |"
-    sep = "|" + "|".join(["---"] * len(columns)) + "|"
-    body = []
-    for row in rows:
-        cells = []
-        for key, _ in columns:
-            value = row.get(key)
-            if isinstance(value, float):
-                cells.append(f"{value:.{digits}f}")
-            else:
-                cells.append("-" if value is None else str(value))
-        body.append("| " + " | ".join(cells) + " |")
-    return "\n".join([header, sep, *body])
 
 RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
 SCENARIO_NAMES = ("static_map", "crossing", "corner")

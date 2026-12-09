@@ -37,29 +37,13 @@ import pathlib
 import numpy as np
 
 from experiments import scenarios
+from experiments.study_common import markdown_table
 from simulation.simulator import ClosedLoopSimulator
 
 RESULTS = pathlib.Path(__file__).resolve().parents[1] / "results"
 HORIZON = 2.0          # s, the MPC look-ahead used by methods B and C
 METHODS = ("A", "B", "C")
 SETTLE = 0.6           # s, drop the first samples of a track (KF initialisation)
-
-
-def markdown_table(rows, columns, digits=2):
-    """Small local table renderer; ``columns`` is [(key, header), ...]."""
-    header = "| " + " | ".join(h for _, h in columns) + " |"
-    sep = "|" + "|".join(["---"] * len(columns)) + "|"
-    body = []
-    for row in rows:
-        cells = []
-        for key, _ in columns:
-            value = row.get(key)
-            if isinstance(value, float):
-                cells.append(f"{value:.{digits}f}")
-            else:
-                cells.append("-" if value is None else str(value))
-        body.append("| " + " | ".join(cells) + " |")
-    return "\n".join([header, sep, *body])
 
 
 def variable_speed_scenarios():
