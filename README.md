@@ -189,6 +189,22 @@ clearance in about 29 s. The learning curve starts *worse* than constant velocit
 with one house of experience and crosses it around four houses, then flattens at
 twelve. Details and the per-arm table are in `GAUNTLET_NOTES.md`.
 
+### 3f. The trap house: barriers that fire on arrival
+
+`simulation/iwanna.py` times every barrier from the robot's own arrival along its
+route, so waiting for a gap does not help - the barrier is where the robot is.
+Sweepers oscillate across a corridor, a sliding wall parks across it, a crusher
+closes around the arrival point and a late gate cuts the retreat.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.iwanna_demo --traps 5
+.venv\Scripts\python.exe -m unittest tests.test_iwanna -v
+```
+
+On seed 11 nobody survives: A and B die at 4.5 s, C and D at 6.5 s after clearing
+the first trap. `IWANNA_NOTES.md` explains the design - including why one-shot
+traps were defeated by a faster robot and had to become windows.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
