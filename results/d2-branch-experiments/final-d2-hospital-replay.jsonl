@@ -1,0 +1,3 @@
+{"method": "F", "status": "collision", "time": 19.1, "contact": true}
+{"method": "fixed", "status": "docked", "time": 62.200000000000614, "contact": false}
+{"method": "branch", "status": "collision", "time": 19.0, "contact": true}
