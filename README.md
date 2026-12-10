@@ -116,6 +116,16 @@ code path.
 .venv\Scripts\python.exe -m pytest tests\test_3d_lidar.py -q
 ```
 
+**Demo clip**: `experiments/mujoco_demo.py` renders the run in 3D with the 3D LiDAR
+driving the controller, and orbits the two-floor house. Writes
+`results/demo_3d_map.gif` (chase view of `corner_two`, method C) and
+`results/demo_3d_house.gif` (orbit), plus a PNG contact sheet for each.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene map
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene house
+```
+
 `simulation/mujoco_lidar.py` is a drop-in for `simulation/lidar.py`: it
 subclasses it and overrides only `scan`, so the whole closed loop can be moved to
 3D sensing with one line. `MERGE_NOTES.md` records where these files came from

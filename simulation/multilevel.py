@@ -268,7 +268,9 @@ class MultiLevelScene:
                                            np.sin(theta / 2)]
         mujoco.mj_forward(self.model, self.data)
 
-    def render_overview(self, width=1200, height=760):
+    def render_overview(self, width=1200, height=760, azimuth: float = 130.0,
+                        elevation: float = 34.0, distance: float = 14.5,
+                        lookat=(5.0, -4.0, 1.9)):
         try:
             import mujoco
             renderer = mujoco.Renderer(self.model, height=height, width=width)
@@ -276,10 +278,10 @@ class MultiLevelScene:
             return None
         camera = mujoco.MjvCamera()
         camera.type = mujoco.mjtCamera.mjCAMERA_FREE
-        camera.lookat[:] = [5.0, -4.0, 1.9]
-        camera.distance = 14.5
-        camera.azimuth = 130.0
-        camera.elevation = 34.0
+        camera.lookat[:] = list(lookat)
+        camera.distance = distance
+        camera.azimuth = azimuth
+        camera.elevation = elevation
         renderer.update_scene(self.data, camera=camera)
         frame = renderer.render()
         renderer.close()
