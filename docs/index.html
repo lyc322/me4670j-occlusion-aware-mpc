@@ -105,6 +105,7 @@ footer { margin-top:4em; padding-top:1.2em; border-top:1px solid var(--line);
 <li><a href="#86b-d1v2">8.6b D1：把"固定保持点"换成"自适应通行"（V2 方法扩展）</a></li>
 <li><a href="#86c-ed2">8.6c E（D2）：可达集风险 + 预观测行为</a></li>
 <li><a href="#86d-f">8.6d F：把两套风险按"有没有空间退后"混合起来</a></li>
+<li><a href="#86e-b-slow">8.6e 留出验证与"B-slow"对照</a></li>
 <li><a href="#87-mujoco">8.7 三维传感（MuJoCo）</a></li>
 <li><a href="#88">8.8 匀速预测在变速目标上的代价</a></li>
 <li><a href="#89-10-hz">8.9 端到端控制周期时延（对 10 Hz 的诚实评估）</a></li>
@@ -1833,6 +1834,147 @@ F 多花 1.1 s、间隙高 0.10 m。</p>
 <p><strong>必须声明的局限</strong>：<code>narrow_aperture = 2.0 m</code> 与 <code>release_radius = 2.5 m</code> 是看着这两类场景定的，
 所以 F 的这组数字是<strong>发展集结果</strong>，不再是"未见地图的泛化测试"；两张"未见地图"已经被用于调参。
 要声称 F 更好，需要在新的地图/参数范围上重跑（<code>Robotics_MPC_Next_Steps.md</code> 的 P5）。</p>
+<h3 id="86e-b-slow">8.6e 留出验证与"B-slow"对照</h3>
+<p><strong>留出地图</strong>（两张在调参时完全没用过的几何，<code>HELD_OUT</code>，各 8 个实例、4 个方法 = 64 次）：</p>
+<ul>
+<li><code>held_tjunction</code>：机器人必须绕过 3.4 m 长的墙端，墙后走廊里的目标看不见；</li>
+<li><code>held_corridor24</code>：2.3 m 宽走廊，目标在走廊内往返，入口是盲的。</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>场景</th>
+<th>方法</th>
+<th>成功</th>
+<th>平均时间</th>
+<th>间隙中位数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>held_tjunction</td>
+<td>B</td>
+<td>8/8</td>
+<td>20.8 s</td>
+<td>0.30 m</td>
+</tr>
+<tr>
+<td></td>
+<td>B-slow</td>
+<td><strong>7/8</strong>（1 次碰撞）</td>
+<td>31.7 s</td>
+<td>0.18 m</td>
+</tr>
+<tr>
+<td></td>
+<td>C</td>
+<td>8/8</td>
+<td>23.9 s</td>
+<td>0.33 m</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>F</strong></td>
+<td>8/8</td>
+<td>24.0 s</td>
+<td><strong>0.38 m</strong></td>
+</tr>
+<tr>
+<td>held_corridor24</td>
+<td>B</td>
+<td>8/8</td>
+<td>23.9 s</td>
+<td>1.51 m</td>
+</tr>
+<tr>
+<td></td>
+<td>B-slow</td>
+<td>8/8</td>
+<td>36.6 s</td>
+<td>1.13 m</td>
+</tr>
+<tr>
+<td></td>
+<td>C</td>
+<td>8/8</td>
+<td>28.8 s</td>
+<td>1.07 m</td>
+</tr>
+<tr>
+<td></td>
+<td><strong>F</strong></td>
+<td>8/8</td>
+<td>29.4 s</td>
+<td>1.07 m</td>
+</tr>
+</tbody>
+</table>
+<p><strong>怎么读这张表（诚实版）</strong>：</p>
+<ol>
+<li><strong>两张留出地图没有复现出失效几何</strong>——间隙 1.1–1.5 m，目标不在机器人的贴脸路径上，
+   所以四个方法里只有 B-slow 掉了一次。<strong>这意味着留出验证既不能证实、也不能证伪 F 的优势</strong>，
+   它只说明：F 在没见过的几何上<strong>没有回退</strong>（8/8、零碰撞），并且在 T 字路口把间隙从 0.30 提到 0.38 m。</li>
+<li><strong>B-slow 不是免费的保险</strong>：把速度压到 0.35 m/s 反而在 T 字路口撞了一次——减速会<strong>改变相遇相位</strong>，
+   这一点与第 8.5 节的相位敏感性一致，也回答了"F 是不是只是变慢"这个质疑的一半：
+   单纯变慢既不保证更安全，也不保证更慢就能过。</li>
+<li><strong>"只是变慢了吗？"——用一个 B-slow 对照回答</strong>：把 B 的速度硬压到 0.35 m/s，在<strong>同一批 60 个开发实例</strong>上：</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>方法</th>
+<th>成功</th>
+<th>碰撞</th>
+<th>平均时间</th>
+<th>间隙中位数</th>
+<th>间隙 p5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>C</td>
+<td>52/60 = 86.7 %</td>
+<td>8</td>
+<td>28.8 s</td>
+<td>0.22 m</td>
+<td>-0.02 m</td>
+</tr>
+<tr>
+<td>E</td>
+<td>58/60 = 96.7 %</td>
+<td>2</td>
+<td>26.5 s</td>
+<td>0.11 m</td>
+<td>+0.01 m</td>
+</tr>
+<tr>
+<td><strong>F</strong></td>
+<td><strong>58/60 = 96.7 %</strong></td>
+<td><strong>2</strong></td>
+<td><strong>27.7 s</strong></td>
+<td><strong>0.30 m</strong></td>
+<td><strong>+0.03 m</strong></td>
+</tr>
+<tr>
+<td>B-slow（0.35 m/s）</td>
+<td>57/60 = 95.0 %</td>
+<td>3</td>
+<td>32.8 s</td>
+<td>0.14 m</td>
+<td>+0.03 m</td>
+</tr>
+</tbody>
+</table>
+<p>配对 B-slow vs F：由赢 2 输 3（<strong>p = 1.000</strong>），F 平均<strong>快 4.6 s</strong>、间隙高 0.05 m。
+逐场景看，两者的差别集中在挤压走廊：<code>blind_wall1_fast</code> F 10/10 而 B-slow 7/10（间隙 0.62 vs 0.05 m）；
+门洞上 B-slow 10/10、F 9/10。</p>
+<p>所以"单纯变慢"确实能拿回大部分成功率（95.0 %），代价是<strong>每次多 5 s</strong>；F 用几何自适应的保守
+（有空间退后时退、没空间时靠可达集风险）以更小的代价做到同一件事，并且是<strong>唯一解掉挤压走廊</strong>的方法。
+两者在 60 对样本下不显著（p = 1.0），这一点必须如实写明。</p>
+<p><strong>结论</strong>：F 在"贴脸"几何上解决问题（<code>blind_wall1_fast</code> 5/10 → 10/10、<code>general_door</code> 7/10 → 9/10），
+在留出几何上保持零回退并略有裕度提升；它<strong>不是</strong>一个普适的"更安全"方法，而是一个
+"在有空间退后时保守、在没有空间退后时改用可达集风险"的<strong>几何自适应策略</strong>。
+要真正证明它更好，需要一批<strong>同样难</strong>的留出场景（即包含 0.2 m 级挤压与门洞），这是下一步最该做的事。</p>
 <h3 id="87-mujoco">8.7 三维传感（MuJoCo）</h3>
 <p>把同一张 YAML 地图挤成 3D box（墙高 1.0 m、家具 0.7 m、边界环内侧精确落在 0/10、0/8 m 上），
 传感器放在 0.24 m 高处打水平 3D 射线；<code>simulation/mujoco_lidar.py</code> 是 <code>Lidar</code> 的子类，只重写

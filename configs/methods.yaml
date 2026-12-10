@@ -85,3 +85,14 @@ F:
   reach_risk: true
   peek: true
   hybrid: true
+
+# B-slow control: the predictive baseline with a hard 0.35 m/s speed cap. It exists to
+# check whether a method's gain is anything more than "it drives slower".
+Bslow:
+  name: Predictive MPC, speed-capped 0.35 m/s (B-slow control)
+  use_velocity: true
+  coast_frames: 6
+  occlusion: false
+  speed_envelope: false
+  risk_clearance: false
+  v_cap: 0.35

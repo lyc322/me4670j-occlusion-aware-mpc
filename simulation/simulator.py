@@ -318,6 +318,9 @@ class ClosedLoopSimulator:
                                                     peek_time=peek_time)
                 v_cap = envelope["cap"]
                 centres = envelope["centres"][None, :, :]
+            if v_cap is None and self.profile.get("v_cap") is not None:
+                # B-slow baseline: the same predictive controller with a hard speed cap
+                v_cap = np.full(self.mpc.N, float(self.profile["v_cap"]))
             risk_overlap = self.risk.path_risk_overlap(self.occlusion, pred_xy,
                                                        reach_fields)
 

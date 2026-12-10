@@ -33,6 +33,11 @@ PILLAR_WALLS = [[4.0, 3.0, 4.6, 5.0]]          # 0.6 x 2.0 m pillar, no walls
 PILLAR_FURNITURE = []
 DOOR_WALLS = [[3.0, 0.0, 3.4, 3.2], [3.0, 4.8, 3.4, 8.0]]   # 1.6 m doorway at y 3.2-4.8
 DOOR_FURNITURE = [[7.2, 6.0, 8.4, 7.2]]
+# held-out geometry: a T junction (the robot must round a wall end) and a 2.3 m corridor
+TJUNC_WALLS = [[4.6, 2.4, 8.0, 2.8]]
+TJUNC_FURNITURE = []
+CORRIDOR_WALLS = [[0.0, 2.0, 6.8, 2.1], [0.0, 4.4, 6.8, 4.5]]
+CORRIDOR_FURNITURE = []
 
 CORNER_WALLS = [[0.0, 2.94, 6.6, 3.06]]
 CORNER_FURNITURE = [[0.7, 6.4, 2.6, 7.4]]
@@ -310,15 +315,55 @@ def general_door() -> Scenario:
     )
 
 
+def held_tjunction() -> Scenario:
+    """Held-out map: a T junction, the target patrols behind a wall end.
+
+    The robot has to round the west end of a 3.4 m wall; until it does, the corridor
+    behind the wall (where the target patrols) is invisible.  Different from every
+    tuning scene in both the occluder and the manoeuvre.
+    """
+    return Scenario(
+        name="held_tjunction",
+        description="Held-out map: T junction, target patrols the corridor behind a wall end.",
+        start=(0.8, 0.8, 0.0), dock=(8.8, 6.6, 0.0),
+        walls=[list(w) for w in TJUNC_WALLS],
+        furniture=[list(f) for f in TJUNC_FURNITURE],
+        targets=[target([[5.6, 5.9], [7.8, 5.9]], speed=0.55, delay=3.0, name="patrol",
+                        speeds=[0.60], accel=0.8, pause=0.3, jitter=0.03)],
+        tags=("dynamic", "occlusion", "unseen"),
+    )
+
+
+def held_corridor24() -> Scenario:
+    """Held-out map: a 2.3 m corridor between two long walls, entered from one end.
+
+    A wider version of the squeeze at a different angle: the corridor mouth is blind
+    until the robot rounds the wall end, and there is just about enough room to stand
+    aside - which is exactly the case the hybrid switch is supposed to handle.
+    """
+    return Scenario(
+        name="held_corridor24",
+        description="Held-out map: 2.3 m corridor, target patrols inside it, mouth is blind.",
+        start=(0.6, 1.2, 0.0), dock=(9.0, 6.4, 0.0),
+        walls=[list(w) for w in CORRIDOR_WALLS],
+        furniture=[list(f) for f in CORRIDOR_FURNITURE],
+        targets=[target([[1.5, 3.2], [6.2, 3.2]], speed=0.60, delay=3.5, name="inside",
+                        speeds=[0.60], accel=0.9, pause=0.2, jitter=0.03)],
+        tags=("dynamic", "occlusion", "unseen"),
+    )
+
+
 ALL = [static_map, static_clutter, crossing, head_on, blind_wall1,
        blind_wall1_fast, corner, corner_fast, corner_two,
-       general_pillar, general_door]
+       general_pillar, general_door, held_tjunction, held_corridor24]
 
 # scenarios used for the main randomised benchmark (tuning set)
 DYNAMIC = ["crossing", "head_on", "blind_wall1", "blind_wall1_fast",
            "corner", "corner_fast", "corner_two"]
 # independent test set (never used for tuning)
 UNSEEN = ["general_pillar", "general_door"]
+# held out from every tuning decision: used once, at the end, to check the hybrid
+HELD_OUT = ["held_tjunction", "held_corridor24"]
 
 BUILDERS = {}
 for _fn in ALL:
