@@ -31,7 +31,7 @@ from perception.tracker import Tracker
 from planning.docking import DockController
 from planning.global_planner import GlobalPlanner
 from planning.mpc import MPC
-from planning.risk_model import RiskModel
+from planning.risk_model import RiskModel, aperture_width
 from simulation.dynamic_obstacle import TargetSet
 from simulation.lidar import Lidar
 from simulation.robot import Robot, wrap_angle
@@ -266,9 +266,56 @@ class ClosedLoopSimulator:
                         blocked = False
                 else:
                     self._blocked_since = None
+                # ---------------- D2 / hybrid: reachability risk + pre-observation
+                hold_override = None
+                peek_time = 0.0
+                narrow = False
+                if self.profile.get("peek") or self.profile.get("hybrid"):
+                    state_dict = self.occlusion.state
+                    if state_dict is not None and "d_shadow" in state_dict:
+                        threshold = self.risk.reference_clearance() + self.risk.gap
+                        s_edge = None
+                        for ds in np.arange(0.0, 2.0, 0.1):
+                            point = self.path.state_at(min(s + ds, self.path.length))[0]
+                            if float(self.occlusion.sample_field(
+                                    state_dict["d_shadow"], point)[0]) < threshold:
+                                s_edge = float(s) + float(ds)
+                                break
+                        if s_edge is not None and s_edge - s <= 1.5:
+                            entry = self.path.state_at(min(s_edge + 0.05, self.path.length))[0]
+                            before = self.path.state_at(max(s_edge - 0.05, 0.0))[0]
+                            width = aperture_width(self.world, entry, entry - before,
+                                                   half_span=2.5, step=0.05,
+                                                   radius=robot.radius + 0.02)
+                            narrow = width < self.risk.narrow_aperture
+                if narrow:
+                    # a doorway/aisle is too narrow to stop inside and see anything:
+                    # hold further back and look before entering
+                    hold_override = self.risk.narrow_hold_margin
+                    peek_time = self.risk.peek_time
+                if self.profile.get("hybrid"):
+                    # F: reachability risk everywhere (it is what makes the tight
+                    # geometries work) plus C's stand-off while the robot is still blind.
+                    # The stand-off exists to buy an observation before entering; once a
+                    # target is observed close by, holding back would only put the robot
+                    # in its path (that is exactly how C fails).
+                    risk_mode = "reach"
+                    if narrow:
+                        hold_override = self.risk.narrow_hold_margin
+                    else:
+                        near_track = bool(tracks) and min(
+                            float(np.linalg.norm(state[:2] - tr.pos))
+                            for tr in tracks) < self.risk.release_radius
+                        hold_override = 0.0 if near_track else self.risk.hold_margin
+                else:
+                    risk_mode = "reach" if self.profile.get("reach_risk") else "shadow"
+                    if risk_mode == "reach":
+                        hold_override = 0.0     # E: no stand-off in reach mode
                 envelope = self.risk.speed_envelope(self.occlusion, pred_xy, last_u[0],
                                                     dt, self.mpc.N, now=t, blocked=blocked,
-                                                    escape=escape)
+                                                    escape=escape, risk_mode=risk_mode,
+                                                    hold_margin=hold_override,
+                                                    peek_time=peek_time)
                 v_cap = envelope["cap"]
                 centres = envelope["centres"][None, :, :]
             risk_overlap = self.risk.path_risk_overlap(self.occlusion, pred_xy,
@@ -322,7 +369,9 @@ class ClosedLoopSimulator:
                 "slack_dyn": float(res["slacks"].get("dynamic_max", np.nan)),
                 "slack_risk": float(res["slacks"].get("risk_max", np.nan)),
                 "loop_ms": float(loop_ms),
-                "held": bool(held),
+                "held": bool(held), "peek": bool(envelope is not None
+                                       and envelope.get("peek_left", 0.0) > 0.0),
+                "narrow": bool(narrow) if self.profile.get("occlusion") else False,
             })
             if self.record:
                 frames.append({
