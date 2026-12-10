@@ -162,7 +162,7 @@ class ClosedLoopSimulator:
 
     # --------------------------------------------------------------------- run
     def run(self, verbose: bool = False, supervisor=None, risk_diagnostics: bool = True,
-            command_filter=None) -> dict:
+            command_filter=None, branch_planner=None) -> dict:
         robot = self.robot
         dt = robot.dt
         cfg = self.cfg
@@ -321,6 +321,23 @@ class ClosedLoopSimulator:
             if v_cap is None and self.profile.get("v_cap") is not None:
                 # B-slow baseline: the same predictive controller with a hard speed cap
                 v_cap = np.full(self.mpc.N, float(self.profile["v_cap"]))
+            branch_decision = None
+            if branch_planner is not None and d_dock > 0.55:
+                # visibility-aware branch MPC (planning/branch_d2.py): it may shorten the
+                # horizon reference and tighten the speed cap further
+                if branch_planner.predictor is not None:
+                    branch_planner.predictor.update(t, tracks)
+                    if tracks:
+                        obs_steps = branch_planner.pedestrians(
+                            tracks, np.arange(self.mpc.N) * dt).transpose(0, 2, 1)
+                branch_decision = branch_planner.plan(k, state, last_u, scan, tracks, v_ref)
+                v_ref = min(v_ref, branch_decision["speed"])
+                ref_xy, ref_th = self.path.sample(s, v_ref, self.mpc.N, dt, goal)
+                if branch_decision["active"]:
+                    limits = np.maximum(
+                        v_ref, last_u[0]
+                        - robot.a_brake * dt * np.arange(1, self.mpc.N + 1))
+                    v_cap = limits if v_cap is None else np.minimum(v_cap, limits)
             risk_overlap = self.risk.path_risk_overlap(self.occlusion, pred_xy,
                                                        reach_fields)
 
@@ -369,6 +386,7 @@ class ClosedLoopSimulator:
                 "status": res["status"], "solve_ms": float(res["seconds"] * 1000.0),
                 "cycle_ms": cycle_ms, "mode": mode, "applied_v": float(last_u[0]),
                 "recovery_action": recovery_action, "recovery_margin_m": recovery_margin,
+                "branch_decision": branch_decision,
                 "slack_dyn": float(res["slacks"].get("dynamic_max", np.nan)),
                 "slack_risk": float(res["slacks"].get("risk_max", np.nan)),
                 "loop_ms": float(loop_ms),
