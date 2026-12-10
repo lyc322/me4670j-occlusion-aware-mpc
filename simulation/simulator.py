@@ -176,6 +176,7 @@ class ClosedLoopSimulator:
         collide = []
         min_clear_target = 1e3
         min_clear_static = 1e3
+        self._peek_elapsed = 0.0
         config_hash = hashlib.sha1(
             json.dumps(self.cfg, sort_keys=True, default=str).encode("utf-8")
         ).hexdigest()[:12]
@@ -293,6 +294,14 @@ class ClosedLoopSimulator:
                     # hold further back and look before entering
                     hold_override = self.risk.narrow_hold_margin
                     peek_time = self.risk.peek_time
+                # the peek timer counts time the robot was really standing still
+                if narrow:
+                    if abs(float(last_u[0])) <= 0.05:
+                        self._peek_elapsed = min(self._peek_elapsed + dt, 5.0)
+                    else:
+                        self._peek_elapsed = 0.0
+                else:
+                    self._peek_elapsed = 0.0
                 if self.profile.get("hybrid"):
                     # F: reachability risk everywhere (it is what makes the tight
                     # geometries work) plus C's stand-off while the robot is still blind.
@@ -310,12 +319,14 @@ class ClosedLoopSimulator:
                 else:
                     risk_mode = "reach" if self.profile.get("reach_risk") else "shadow"
                     if risk_mode == "reach":
-                        hold_override = 0.0     # E: no stand-off in reach mode
+                        # E: no stand-off in the open, but keep the narrow-opening one
+                        hold_override = (self.risk.narrow_hold_margin if narrow else 0.0)
                 envelope = self.risk.speed_envelope(self.occlusion, pred_xy, last_u[0],
                                                     dt, self.mpc.N, now=t, blocked=blocked,
                                                     escape=escape, risk_mode=risk_mode,
                                                     hold_margin=hold_override,
-                                                    peek_time=peek_time)
+                                                    peek_time=peek_time,
+                                                    peek_elapsed=self._peek_elapsed)
                 v_cap = envelope["cap"]
                 centres = envelope["centres"][None, :, :]
             if v_cap is None and self.profile.get("v_cap") is not None:

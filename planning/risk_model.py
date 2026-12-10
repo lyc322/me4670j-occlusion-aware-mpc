@@ -176,7 +176,7 @@ class RiskModel:
                        blocked: bool = False, escape: bool = False,
                        commit_speed: float | None = None,
                        risk_mode: str = "shadow", hold_margin: float | None = None,
-                       peek_time: float = 0.0) -> dict:
+                       peek_time: float = 0.0, peek_elapsed: float = 0.0) -> dict:
         """Per-step speed cap profile for the next ``horizon`` MPC steps.
 
         ``risk_mode="shadow"`` (C/D1) inverts the guide's braking law at the distance to
@@ -234,8 +234,11 @@ class RiskModel:
                 self._capped_since = float(now)
         else:
             self._capped_since = None
-        if peek_time > 0.0 and self._capped_since is not None:
-            out["peek_left"] = max(0.0, float(peek_time) - (float(now) - self._capped_since))
+        if peek_time > 0.0:
+            # ``peek_elapsed`` is how long the robot has *actually* been standing still
+            # (measured from the applied command by the caller), not how long the cap has
+            # been low - a low cap can hold the robot at 0.12 m/s, which is not "looked".
+            out["peek_left"] = max(0.0, float(peek_time) - float(peek_elapsed))
         else:
             out["peek_left"] = 0.0
 
