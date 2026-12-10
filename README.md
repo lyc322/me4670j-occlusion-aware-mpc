@@ -215,6 +215,22 @@ On seed 11 nobody survives: A and B die at 4.5 s, C and D at 6.5 s after clearin
 the first trap. `IWANNA_NOTES.md` explains the design - including why one-shot
 traps were defeated by a faster robot and had to become windows.
 
+### 3g. 3D demos for every feature
+
+`simulation/mujoco_gallery.py` renders the whole project in MuJoCo: scan points,
+moving-target cylinders, occluded-region tiles, route dots. `DEMOS.md` lists the
+clips; the two entry points are
+
+```powershell
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene map      # one run, chase camera
+.venv\Scripts\python.exe -m experiments.mujoco_gallery_demo --scene all  # scan, occlusion, houses, methods
+```
+
+`results/demo_scan.gif` shows the LiDAR hits while driving, `demo_occlusion.gif` the
+hidden region and its frontier, `demo_floorplan.gif` a polyomino house, and
+`demo_methods.png` all six controllers at their own closest encounter. Geometry and
+sensing are 3D; the motion is still planar, and every frame says so.
+
 ## 4. Where the guide's requirements are implemented
 
 | guide requirement | where |
