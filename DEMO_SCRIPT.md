@@ -162,6 +162,26 @@ B-slow vs F：2:3（p = 1.000），F **快 4.6 s**、间隙高 0.05 m；但 B-sl
 
 ---
 
+## 动画文件（讲的时候直接放）
+
+| 文件 | 内容 | 用法 |
+|---|---|---|
+| `results/gif_a_vs_b_vs_c.gif` | `corner_fast` #1，三格并排：A 撞、B 擦 0.04 m 过、C 带 0.76 m 过 | **最推荐的开场动画**：一屏看完"从撞到不撞到安全" |
+| `results/gif_c_vs_d_vs_e.gif` | `blind_wall1_fast` #1：C、D 的处理方式 vs E | 讲"为什么背后的目标不该冻结通行" |
+| `results/gif_door_c_vs_e_vs_f.gif` | 门洞 #8：C、E、F 在门前的差异 | 讲"停在门内侧 vs 门外先看" |
+| `results/gif_A.gif` … `gif_F.gif` | 每个方法单独一条完整轨迹 | 单方法细讲时用 |
+| `results/corner_C.gif`、`corner_fast_C.gif` | 早期版本（C 在 L 型走廊） | 备用 |
+
+生成命令（约 8 分钟，需要 matplotlib + Pillow，不需要 ffmpeg）：
+
+```powershell
+.venv\Scripts\python.exe -m experiments.demo_gifs            # 全部
+.venv\Scripts\python.exe -m experiments.demo_gifs --only a_vs_b_vs_c
+```
+
+说明：GIF 是每 3 步取一帧（0.3 s/帧、10 fps），所以播放速度比真实时间快约 3 倍；
+轨迹是真实闭环运行的记录，不是示意画。
+
 ## 常见提问与回答（背下来）
 
 | 问题 | 回答 |
