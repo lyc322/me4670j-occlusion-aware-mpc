@@ -15,140 +15,663 @@
     102,
     103
   ],
-  "train_samples": 4985,
-  "test_samples": 2486,
-  "archetype_accuracy": 0.974,
-  "archetype_accuracy_route_features_only": 0.391,
-  "overall": {
-    "frozen": {
-      "mean_cm": 86.71356798579902,
-      "p95_cm": 130.00000000000074
-    },
-    "cv": {
-      "mean_cm": 99.69024272066972,
-      "p95_cm": 207.98719974759342
-    },
-    "learned": {
-      "mean_cm": 68.55810345509212,
-      "p95_cm": 211.76307411795094
-    }
-  },
-  "per_archetype": {
-    "commuter": {
-      "frozen": {
-        "mean_cm": 71.50782181100145,
-        "p95_cm": 110.00000000000003
-      },
-      "cv": {
-        "mean_cm": 76.98013369313836,
-        "p95_cm": 192.4412388314321
-      },
-      "learned": {
-        "mean_cm": 62.13194662133621,
-        "p95_cm": 177.07408641743808
+  "behaviors": [
+    "loop_steady",
+    "loop_pausing",
+    "pingpong_steady",
+    "pingpong_pausing",
+    "stop_once"
+  ],
+  "noise_sigma_m": 0.03,
+  "arms": {
+    "clean": {
+      "train_samples": 6497,
+      "test_samples": 3298,
+      "classifier_accuracy": 0.899,
+      "overall": {
+        "frozen": {
+          "mean_cm": 54.52,
+          "p95_cm": 110.01,
+          "worst_cm": 130.01,
+          "ci_low_cm": 53.35,
+          "ci_high_cm": 55.75,
+          "n": 3298
+        },
+        "constant_velocity": {
+          "mean_cm": 39.61,
+          "p95_cm": 129.37,
+          "worst_cm": 218.75,
+          "ci_low_cm": 38.22,
+          "ci_high_cm": 41.09,
+          "n": 3298
+        },
+        "learned": {
+          "mean_cm": 31.82,
+          "p95_cm": 93.91,
+          "worst_cm": 176.51,
+          "ci_low_cm": 30.84,
+          "ci_high_cm": 32.84,
+          "n": 3298
+        }
       }
     },
-    "patroller": {
-      "frozen": {
-        "mean_cm": 96.81104335149239,
-        "p95_cm": 100.00000000000013
-      },
-      "cv": {
-        "mean_cm": 98.84779559243778,
-        "p95_cm": 232.72466927308867
-      },
-      "learned": {
-        "mean_cm": 70.5297269021414,
-        "p95_cm": 261.7859270423343
+    "noisy": {
+      "train_samples": 6497,
+      "test_samples": 3298,
+      "classifier_accuracy": 0.45,
+      "overall": {
+        "frozen": {
+          "mean_cm": 54.52,
+          "p95_cm": 110.01,
+          "worst_cm": 130.01,
+          "ci_low_cm": 53.35,
+          "ci_high_cm": 55.75,
+          "n": 3298
+        },
+        "constant_velocity": {
+          "mean_cm": 52.4,
+          "p95_cm": 134.8,
+          "worst_cm": 239.3,
+          "ci_low_cm": 51.04,
+          "ci_high_cm": 53.78,
+          "n": 3298
+        },
+        "learned": {
+          "mean_cm": 39.97,
+          "p95_cm": 97.89,
+          "worst_cm": 178.41,
+          "ci_low_cm": 38.97,
+          "ci_high_cm": 40.98,
+          "n": 3298
+        }
       }
     },
-    "wanderer": {
-      "frozen": {
-        "mean_cm": 116.36160344137052,
-        "p95_cm": 130.000000000001
-      },
-      "cv": {
-        "mean_cm": 150.57532838769257,
-        "p95_cm": 246.26391646388743
-      },
-      "learned": {
-        "mean_cm": 94.32573210579196,
-        "p95_cm": 273.6082204703108
-      }
-    },
-    "loiterer": {
-      "frozen": {
-        "mean_cm": 61.93566651876213,
-        "p95_cm": 80.00000000000011
-      },
-      "cv": {
-        "mean_cm": 71.71946303848961,
-        "p95_cm": 304.35451198636616
-      },
-      "learned": {
-        "mean_cm": 47.00518371476463,
-        "p95_cm": 191.40453016584192
-      }
-    }
-  },
-  "per_regime": {
-    "steady": {
-      "frozen": {
-        "mean_cm": 82.25138683755927,
-        "p95_cm": 130.0000000000006
-      },
-      "cv": {
-        "mean_cm": 72.52356367359238,
-        "p95_cm": 202.5925022790517
-      },
-      "learned": {
-        "mean_cm": 64.97132834228506,
-        "p95_cm": 203.5026989474055
-      }
-    },
-    "changing speed": {
-      "frozen": {
-        "mean_cm": 144.2233551868553,
-        "p95_cm": 638.5333759173964
-      },
-      "cv": {
-        "mean_cm": 449.8216871989232,
-        "p95_cm": 678.7352966589665
-      },
-      "learned": {
-        "mean_cm": 114.7854229257395,
-        "p95_cm": 546.7208003759101
+    "denoised": {
+      "train_samples": 6497,
+      "test_samples": 3298,
+      "classifier_accuracy": 0.508,
+      "overall": {
+        "frozen": {
+          "mean_cm": 54.52,
+          "p95_cm": 110.01,
+          "worst_cm": 130.01,
+          "ci_low_cm": 53.35,
+          "ci_high_cm": 55.75,
+          "n": 3298
+        },
+        "constant_velocity": {
+          "mean_cm": 45.23,
+          "p95_cm": 127.84,
+          "worst_cm": 223.91,
+          "ci_low_cm": 43.91,
+          "ci_high_cm": 46.61,
+          "n": 3298
+        },
+        "learned": {
+          "mean_cm": 37.52,
+          "p95_cm": 95.59,
+          "worst_cm": 162.65,
+          "ci_low_cm": 36.54,
+          "ci_high_cm": 38.49,
+          "n": 3298
+        }
       }
     }
   },
-  "learned_patterns": [
+  "per_behavior": {
+    "loop_steady": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 84.34,
+          "p95_cm": 110.01,
+          "worst_cm": 110.06,
+          "ci_low_cm": 81.88,
+          "ci_high_cm": 86.84,
+          "n": 616
+        },
+        "constant_velocity": {
+          "mean_cm": 61.38,
+          "p95_cm": 167.67,
+          "worst_cm": 197.04,
+          "ci_low_cm": 56.85,
+          "ci_high_cm": 66.0,
+          "n": 616
+        },
+        "learned": {
+          "mean_cm": 47.18,
+          "p95_cm": 111.28,
+          "worst_cm": 161.66,
+          "ci_low_cm": 44.36,
+          "ci_high_cm": 50.07,
+          "n": 616
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 84.34,
+          "p95_cm": 110.01,
+          "worst_cm": 110.06,
+          "ci_low_cm": 81.88,
+          "ci_high_cm": 86.84,
+          "n": 616
+        },
+        "constant_velocity": {
+          "mean_cm": 71.19,
+          "p95_cm": 170.37,
+          "worst_cm": 223.91,
+          "ci_low_cm": 67.08,
+          "ci_high_cm": 75.4,
+          "n": 616
+        },
+        "learned": {
+          "mean_cm": 57.24,
+          "p95_cm": 117.59,
+          "worst_cm": 150.49,
+          "ci_low_cm": 54.49,
+          "ci_high_cm": 59.91,
+          "n": 616
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 84.34,
+          "p95_cm": 110.01,
+          "worst_cm": 110.06,
+          "ci_low_cm": 81.88,
+          "ci_high_cm": 86.84,
+          "n": 616
+        },
+        "constant_velocity": {
+          "mean_cm": 65.87,
+          "p95_cm": 164.3,
+          "worst_cm": 205.6,
+          "ci_low_cm": 61.85,
+          "ci_high_cm": 69.99,
+          "n": 616
+        },
+        "learned": {
+          "mean_cm": 53.8,
+          "p95_cm": 113.32,
+          "worst_cm": 142.48,
+          "ci_low_cm": 51.16,
+          "ci_high_cm": 56.43,
+          "n": 616
+        }
+      }
+    },
+    "loop_pausing": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 57.87,
+          "p95_cm": 90.01,
+          "worst_cm": 90.02,
+          "ci_low_cm": 56.14,
+          "ci_high_cm": 59.58,
+          "n": 836
+        },
+        "constant_velocity": {
+          "mean_cm": 41.37,
+          "p95_cm": 81.79,
+          "worst_cm": 154.97,
+          "ci_low_cm": 39.46,
+          "ci_high_cm": 43.27,
+          "n": 836
+        },
+        "learned": {
+          "mean_cm": 31.15,
+          "p95_cm": 81.4,
+          "worst_cm": 120.06,
+          "ci_low_cm": 29.59,
+          "ci_high_cm": 32.81,
+          "n": 836
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 57.87,
+          "p95_cm": 90.01,
+          "worst_cm": 90.02,
+          "ci_low_cm": 56.14,
+          "ci_high_cm": 59.58,
+          "n": 836
+        },
+        "constant_velocity": {
+          "mean_cm": 51.07,
+          "p95_cm": 101.63,
+          "worst_cm": 164.22,
+          "ci_low_cm": 49.16,
+          "ci_high_cm": 52.98,
+          "n": 836
+        },
+        "learned": {
+          "mean_cm": 38.52,
+          "p95_cm": 83.36,
+          "worst_cm": 113.21,
+          "ci_low_cm": 36.97,
+          "ci_high_cm": 40.17,
+          "n": 836
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 57.87,
+          "p95_cm": 90.01,
+          "worst_cm": 90.02,
+          "ci_low_cm": 56.14,
+          "ci_high_cm": 59.58,
+          "n": 836
+        },
+        "constant_velocity": {
+          "mean_cm": 44.9,
+          "p95_cm": 86.43,
+          "worst_cm": 158.69,
+          "ci_low_cm": 43.11,
+          "ci_high_cm": 46.65,
+          "n": 836
+        },
+        "learned": {
+          "mean_cm": 37.33,
+          "p95_cm": 81.05,
+          "worst_cm": 113.79,
+          "ci_low_cm": 35.79,
+          "ci_high_cm": 39.0,
+          "n": 836
+        }
+      }
+    },
+    "pingpong_steady": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 83.48,
+          "p95_cm": 120.0,
+          "worst_cm": 120.01,
+          "ci_low_cm": 78.51,
+          "ci_high_cm": 88.17,
+          "n": 201
+        },
+        "constant_velocity": {
+          "mean_cm": 80.7,
+          "p95_cm": 190.39,
+          "worst_cm": 214.22,
+          "ci_low_cm": 71.74,
+          "ci_high_cm": 89.17,
+          "n": 201
+        },
+        "learned": {
+          "mean_cm": 56.85,
+          "p95_cm": 134.83,
+          "worst_cm": 166.25,
+          "ci_low_cm": 51.62,
+          "ci_high_cm": 62.19,
+          "n": 201
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 83.48,
+          "p95_cm": 120.0,
+          "worst_cm": 120.01,
+          "ci_low_cm": 78.51,
+          "ci_high_cm": 88.17,
+          "n": 201
+        },
+        "constant_velocity": {
+          "mean_cm": 88.55,
+          "p95_cm": 198.79,
+          "worst_cm": 239.3,
+          "ci_low_cm": 80.43,
+          "ci_high_cm": 96.76,
+          "n": 201
+        },
+        "learned": {
+          "mean_cm": 67.0,
+          "p95_cm": 135.89,
+          "worst_cm": 171.04,
+          "ci_low_cm": 61.82,
+          "ci_high_cm": 72.36,
+          "n": 201
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 83.48,
+          "p95_cm": 120.0,
+          "worst_cm": 120.01,
+          "ci_low_cm": 78.51,
+          "ci_high_cm": 88.17,
+          "n": 201
+        },
+        "constant_velocity": {
+          "mean_cm": 83.36,
+          "p95_cm": 183.48,
+          "worst_cm": 222.06,
+          "ci_low_cm": 75.37,
+          "ci_high_cm": 91.35,
+          "n": 201
+        },
+        "learned": {
+          "mean_cm": 63.55,
+          "p95_cm": 138.73,
+          "worst_cm": 157.86,
+          "ci_low_cm": 58.2,
+          "ci_high_cm": 69.14,
+          "n": 201
+        }
+      }
+    },
+    "pingpong_pausing": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 52.54,
+          "p95_cm": 100.01,
+          "worst_cm": 100.02,
+          "ci_low_cm": 49.64,
+          "ci_high_cm": 55.52,
+          "n": 411
+        },
+        "constant_velocity": {
+          "mean_cm": 44.38,
+          "p95_cm": 84.57,
+          "worst_cm": 89.56,
+          "ci_low_cm": 41.86,
+          "ci_high_cm": 46.88,
+          "n": 411
+        },
+        "learned": {
+          "mean_cm": 30.65,
+          "p95_cm": 82.23,
+          "worst_cm": 122.02,
+          "ci_low_cm": 28.44,
+          "ci_high_cm": 32.98,
+          "n": 411
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 52.54,
+          "p95_cm": 100.01,
+          "worst_cm": 100.02,
+          "ci_low_cm": 49.64,
+          "ci_high_cm": 55.52,
+          "n": 411
+        },
+        "constant_velocity": {
+          "mean_cm": 52.69,
+          "p95_cm": 99.3,
+          "worst_cm": 138.32,
+          "ci_low_cm": 50.13,
+          "ci_high_cm": 55.14,
+          "n": 411
+        },
+        "learned": {
+          "mean_cm": 35.6,
+          "p95_cm": 75.39,
+          "worst_cm": 112.14,
+          "ci_low_cm": 33.54,
+          "ci_high_cm": 37.69,
+          "n": 411
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 52.54,
+          "p95_cm": 100.01,
+          "worst_cm": 100.02,
+          "ci_low_cm": 49.64,
+          "ci_high_cm": 55.52,
+          "n": 411
+        },
+        "constant_velocity": {
+          "mean_cm": 47.51,
+          "p95_cm": 91.25,
+          "worst_cm": 120.97,
+          "ci_low_cm": 45.19,
+          "ci_high_cm": 49.84,
+          "n": 411
+        },
+        "learned": {
+          "mean_cm": 34.32,
+          "p95_cm": 79.3,
+          "worst_cm": 102.12,
+          "ci_low_cm": 32.21,
+          "ci_high_cm": 36.53,
+          "n": 411
+        }
+      }
+    },
+    "stop_once": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 27.66,
+          "p95_cm": 128.11,
+          "worst_cm": 130.01,
+          "ci_low_cm": 23.28,
+          "ci_high_cm": 32.35,
+          "n": 407
+        },
+        "constant_velocity": {
+          "mean_cm": 18.65,
+          "p95_cm": 111.93,
+          "worst_cm": 218.75,
+          "ci_low_cm": 15.06,
+          "ci_high_cm": 22.66,
+          "n": 407
+        },
+        "learned": {
+          "mean_cm": 22.65,
+          "p95_cm": 104.66,
+          "worst_cm": 176.51,
+          "ci_low_cm": 19.28,
+          "ci_high_cm": 26.17,
+          "n": 407
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 27.66,
+          "p95_cm": 128.11,
+          "worst_cm": 130.01,
+          "ci_low_cm": 23.28,
+          "ci_high_cm": 32.35,
+          "n": 407
+        },
+        "constant_velocity": {
+          "mean_cm": 40.23,
+          "p95_cm": 119.63,
+          "worst_cm": 224.57,
+          "ci_low_cm": 36.95,
+          "ci_high_cm": 43.82,
+          "n": 407
+        },
+        "learned": {
+          "mean_cm": 26.68,
+          "p95_cm": 100.26,
+          "worst_cm": 178.41,
+          "ci_low_cm": 23.56,
+          "ci_high_cm": 29.94,
+          "n": 407
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 27.66,
+          "p95_cm": 128.11,
+          "worst_cm": 130.01,
+          "ci_low_cm": 23.28,
+          "ci_high_cm": 32.35,
+          "n": 407
+        },
+        "constant_velocity": {
+          "mean_cm": 28.75,
+          "p95_cm": 117.68,
+          "worst_cm": 223.91,
+          "ci_low_cm": 25.48,
+          "ci_high_cm": 32.31,
+          "n": 407
+        },
+        "learned": {
+          "mean_cm": 22.88,
+          "p95_cm": 93.14,
+          "worst_cm": 162.65,
+          "ci_low_cm": 19.89,
+          "ci_high_cm": 26.03,
+          "n": 407
+        }
+      }
+    },
+    "object_shuttle": {
+      "clean": {
+        "frozen": {
+          "mean_cm": 36.1,
+          "p95_cm": 49.79,
+          "worst_cm": 49.79,
+          "ci_low_cm": 35.08,
+          "ci_high_cm": 37.09,
+          "n": 827
+        },
+        "constant_velocity": {
+          "mean_cm": 19.59,
+          "p95_cm": 72.41,
+          "worst_cm": 89.13,
+          "ci_low_cm": 17.87,
+          "ci_high_cm": 21.3,
+          "n": 827
+        },
+        "learned": {
+          "mean_cm": 20.06,
+          "p95_cm": 50.03,
+          "worst_cm": 81.04,
+          "ci_low_cm": 19.01,
+          "ci_high_cm": 21.1,
+          "n": 827
+        }
+      },
+      "noisy": {
+        "frozen": {
+          "mean_cm": 36.1,
+          "p95_cm": 49.79,
+          "worst_cm": 49.79,
+          "ci_low_cm": 35.08,
+          "ci_high_cm": 37.09,
+          "n": 827
+        },
+        "constant_velocity": {
+          "mean_cm": 36.81,
+          "p95_cm": 83.59,
+          "worst_cm": 124.45,
+          "ci_low_cm": 35.21,
+          "ci_high_cm": 38.36,
+          "n": 827
+        },
+        "learned": {
+          "mean_cm": 30.73,
+          "p95_cm": 63.09,
+          "worst_cm": 110.01,
+          "ci_low_cm": 29.5,
+          "ci_high_cm": 31.9,
+          "n": 827
+        }
+      },
+      "denoised": {
+        "frozen": {
+          "mean_cm": 36.1,
+          "p95_cm": 49.79,
+          "worst_cm": 49.79,
+          "ci_low_cm": 35.08,
+          "ci_high_cm": 37.09,
+          "n": 827
+        },
+        "constant_velocity": {
+          "mean_cm": 27.89,
+          "p95_cm": 75.71,
+          "worst_cm": 106.49,
+          "ci_low_cm": 26.27,
+          "ci_high_cm": 29.42,
+          "n": 827
+        },
+        "learned": {
+          "mean_cm": 28.04,
+          "p95_cm": 63.81,
+          "worst_cm": 104.46,
+          "ci_low_cm": 26.82,
+          "ci_high_cm": 29.32,
+          "n": 827
+        }
+      }
+    }
+  },
+  "noise_sweep": [
     {
-      "archetype": "commuter",
-      "samples": 832,
-      "mean_speed_mps": 0.54,
-      "speed_std_mps": 0.061,
-      "fraction_standing_still": 0.002
+      "sigma_cm": 0.0,
+      "arm": "noisy",
+      "mean_cm": 40.1,
+      "cv_cm": 40.15
     },
     {
-      "archetype": "patroller",
-      "samples": 1461,
-      "mean_speed_mps": 0.62,
-      "speed_std_mps": 2.764,
-      "fraction_standing_still": 0.0
+      "sigma_cm": 0.0,
+      "arm": "denoised",
+      "mean_cm": 40.37,
+      "cv_cm": 39.83
     },
     {
-      "archetype": "wanderer",
-      "samples": 1664,
-      "mean_speed_mps": 0.813,
-      "speed_std_mps": 3.384,
-      "fraction_standing_still": 0.005
+      "sigma_cm": 1.0,
+      "arm": "noisy",
+      "mean_cm": 40.38,
+      "cv_cm": 43.05
     },
     {
-      "archetype": "loiterer",
-      "samples": 1028,
-      "mean_speed_mps": 0.463,
-      "speed_std_mps": 2.769,
-      "fraction_standing_still": 0.303
+      "sigma_cm": 1.0,
+      "arm": "denoised",
+      "mean_cm": 38.21,
+      "cv_cm": 41.33
+    },
+    {
+      "sigma_cm": 2.0,
+      "arm": "noisy",
+      "mean_cm": 41.7,
+      "cv_cm": 47.48
+    },
+    {
+      "sigma_cm": 2.0,
+      "arm": "denoised",
+      "mean_cm": 40.48,
+      "cv_cm": 43.34
+    },
+    {
+      "sigma_cm": 3.0,
+      "arm": "noisy",
+      "mean_cm": 42.42,
+      "cv_cm": 52.74
+    },
+    {
+      "sigma_cm": 3.0,
+      "arm": "denoised",
+      "mean_cm": 42.78,
+      "cv_cm": 45.54
+    },
+    {
+      "sigma_cm": 5.0,
+      "arm": "noisy",
+      "mean_cm": 46.32,
+      "cv_cm": 65.0
+    },
+    {
+      "sigma_cm": 5.0,
+      "arm": "denoised",
+      "mean_cm": 43.8,
+      "cv_cm": 50.2
+    },
+    {
+      "sigma_cm": 8.0,
+      "arm": "noisy",
+      "mean_cm": 49.7,
+      "cv_cm": 86.16
+    },
+    {
+      "sigma_cm": 8.0,
+      "arm": "denoised",
+      "mean_cm": 45.76,
+      "cv_cm": 58.33
     }
   ]
 }

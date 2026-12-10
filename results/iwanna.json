@@ -1,0 +1,114 @@
+{
+  "seed": 11,
+  "route_length_m": 28.5,
+  "traps": [
+    {
+      "name": "trap_0_sweeper",
+      "kind": "sweeper",
+      "xy": [
+        5.928571428571429,
+        1.5
+      ],
+      "fires_at_s": 8.21,
+      "radius": 0.32
+    },
+    {
+      "name": "trap_1_sliding_wall",
+      "kind": "sliding_wall",
+      "xy": [
+        8.778571428571428,
+        4.0
+      ],
+      "fires_at_s": 17.54,
+      "radius": 0.4
+    },
+    {
+      "name": "trap_2_crusher",
+      "kind": "crusher",
+      "xy": [
+        1.3214285714285712,
+        4.0
+      ],
+      "fires_at_s": 29.96,
+      "radius": 0.28
+    },
+    {
+      "name": "trap_3_late_gate",
+      "kind": "late_gate",
+      "xy": [
+        1.1,
+        6.5
+      ],
+      "fires_at_s": 36.48,
+      "radius": 0.32
+    },
+    {
+      "name": "trap_4_sweeper",
+      "kind": "sweeper",
+      "xy": [
+        7.700000000000001,
+        6.5
+      ],
+      "fires_at_s": 45.5,
+      "radius": 0.32
+    }
+  ],
+  "runs": [
+    {
+      "method": "A",
+      "status": "collision",
+      "success": false,
+      "time_s": 9.2,
+      "died_at_s": 9.2,
+      "collision_type": "static",
+      "collision_xy": [
+        5.65,
+        2.16
+      ],
+      "traps_reached": 1,
+      "min_clear_target_m": 0.033
+    },
+    {
+      "method": "B",
+      "status": "collision",
+      "success": false,
+      "time_s": 9.2,
+      "died_at_s": 9.2,
+      "collision_type": "target",
+      "collision_xy": [
+        5.74,
+        2.15
+      ],
+      "traps_reached": 1,
+      "min_clear_target_m": -0.024
+    },
+    {
+      "method": "C",
+      "status": "collision",
+      "success": false,
+      "time_s": 13.5,
+      "died_at_s": 13.5,
+      "collision_type": "target",
+      "collision_xy": [
+        5.51,
+        1.84
+      ],
+      "traps_reached": 1,
+      "min_clear_target_m": -0.01
+    },
+    {
+      "method": "D",
+      "status": "collision",
+      "success": false,
+      "time_s": 13.5,
+      "died_at_s": 13.5,
+      "collision_type": "target",
+      "collision_xy": [
+        5.51,
+        1.84
+      ],
+      "traps_reached": 1,
+      "min_clear_target_m": -0.01
+    }
+  ]
+}

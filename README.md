@@ -116,33 +116,50 @@ code path.
 .venv\Scripts\python.exe -m pytest tests\test_3d_lidar.py -q
 ```
 
+**Demo clip**: `experiments/mujoco_demo.py` renders the run in 3D with the 3D LiDAR
+driving the controller, and orbits the two-floor house. Writes
+`results/demo_3d_map.gif` (chase view of `corner_two`, method C) and
+`results/demo_3d_house.gif` (orbit), plus a PNG contact sheet for each.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene map
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene house
+```
+
 `simulation/mujoco_lidar.py` is a drop-in for `simulation/lidar.py`: it
 subclasses it and overrides only `scan`, so the whole closed loop can be moved to
 3D sensing with one line. `MERGE_NOTES.md` records where these files came from
 and what was deliberately not merged.
 
-### 3c. Floor-plan learning: procedural houses and NPC routines
+### 3c. Floor-plan learning: polyomino houses and learned behaviours
 
-`simulation/floorplan.py` generates a roguelike house for every seed - a 4 x 3
-grid of rooms with doorways from a random spanning tree, start and dock in
-different rooms - and an NPC grammar on top of it (commuter, patroller, wanderer,
-loiterer). It emits an ordinary `Scenario`, so the planner, MPC, tracker and risk
-model are untouched.
+`simulation/floorplan.py` tiles the map with 2 x 2 m blocks and merges them into
+rooms of one to three blocks, so a house is a set of polyomino rooms - squares,
+dominoes, L and T shapes - with doorways carved between them. It emits an ordinary
+`Scenario`, so the planner, MPC, tracker and risk model are untouched.
+`simulation/behaviors.py` names behaviour classes after the simulator's own motion
+modes (`loop`, `pingpong`, `stop`) plus the parameter regime, and adds moving
+objects (a cart shuttling inside a room) next to the people.
 
 ```powershell
-# train on 8 houses, predict on 4 unseen houses, compare with the two baselines
+# generator statistics over 40 houses
+.venv\Scripts\python.exe -m experiments.floorplan_stats --houses 40
+
+# learn behaviours on 8 houses, test on 4 unseen ones, three observation arms
 .venv\Scripts\python.exe -m experiments.floorplan_npc_learning
 
-# the generator's tests
-.venv\Scripts\python.exe -m unittest tests.test_floorplan -v
+# the generator and behaviour tests
+.venv\Scripts\python.exe -m unittest tests.test_floorplan tests.test_behaviors -v
 ```
 
-On held-out houses the learned routine model predicts the NPC's 2 s future 21 %
-better than "it stays put" and 31 % better than constant velocity; on targets
-whose speed changes, constant velocity degrades to 4.5 m of error and the learned
-model is 3.9x better. Details, including why the archetype classifier is easier
-than it looks and how to wire the model into the controller as a method D, are in
+Across 40 houses every generated scenario validates and every sampled house is
+plannable; rooms average 11.4 per house with 40 % squares, 44 % dominoes and 16 %
+L-shapes. On the unseen houses the learned predictor reaches 31.8 cm (95 % CI
+30.8-32.8) against 39.6 cm for constant velocity and 54.5 cm for a frozen target;
+3 cm of measurement noise costs it 8 cm, and a median filter gives back about a
+third of that. Details, including the per-class table and a noise sweep, are in
 `FLOORPLAN_NOTES.md`.
+
 ### 3d. Multi-level houses, battery energy, and two policies
 
 `simulation/multilevel.py` stacks generated plans into a house whose floors are
@@ -161,6 +178,58 @@ The least-motion route is shorter, but on floor 0 it crawls through a corner for
 1 m longer and finishes 40 % sooner for 17 % less energy (0.1050 Wh against
 0.1271 Wh including the lift). Details, and the docking dead band this exposed,
 are in `MULTILEVEL_NOTES.md`.
+
+### 3e. The gauntlet, and a learning curve
+
+`simulation/gauntlet.py` builds a house that is hard on purpose: single-block
+rooms, doorways reduced to a spanning tree so every route funnels through the same
+doors, start and dock forced into opposite corners, and fourteen things moving at
+once with delays spread over the robot's own travel time. `experiments/gauntlet_demo.py`
+runs the four controllers through it; `experiments/learning_curve.py` fits the
+behaviour model on 1 to 16 houses and measures the same unseen houses each time.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.gauntlet_demo
+.venv\Scripts\python.exe -m experiments.learning_curve
+.venv\Scripts\python.exe -m unittest tests.test_gauntlet -v
+```
+
+On the gauntlet, methods A and B collide at 17 s while C and D dock with 4-8 cm of
+clearance in about 29 s. The learning curve starts *worse* than constant velocity
+with one house of experience and crosses it around four houses, then flattens at
+twelve. Details and the per-arm table are in `GAUNTLET_NOTES.md`.
+
+### 3f. The trap house: barriers that fire on arrival
+
+`simulation/iwanna.py` times every barrier from the robot's own arrival along its
+route, so waiting for a gap does not help - the barrier is where the robot is.
+Sweepers oscillate across a corridor, a sliding wall parks across it, a crusher
+closes around the arrival point and a late gate cuts the retreat.
+
+```powershell
+.venv\Scripts\python.exe -m experiments.iwanna_demo --traps 5
+.venv\Scripts\python.exe -m unittest tests.test_iwanna -v
+```
+
+On seed 11 nobody survives: A and B die at 4.5 s, C and D at 6.5 s after clearing
+the first trap. `IWANNA_NOTES.md` explains the design - including why one-shot
+traps were defeated by a faster robot and had to become windows.
+
+### 3g. 3D demos for every feature
+
+`simulation/mujoco_gallery.py` renders the whole project in MuJoCo: scan points,
+moving-target cylinders, occluded-region tiles, route dots. `DEMOS.md` lists the
+clips; the two entry points are
+
+```powershell
+.venv\Scripts\python.exe -m experiments.mujoco_demo --scene map      # one run, chase camera
+.venv\Scripts\python.exe -m experiments.mujoco_gallery_demo --scene all  # scan, occlusion, houses, methods
+```
+
+`results/demo_scan.gif` shows the LiDAR hits while driving, `demo_occlusion.gif` the
+hidden region and its frontier, `demo_floorplan.gif` a polyomino house, and
+`demo_methods.png` all six controllers at their own closest encounter. Geometry and
+sensing are 3D; the motion is still planar, and every frame says so.
 
 ## 4. Where the guide's requirements are implemented
 

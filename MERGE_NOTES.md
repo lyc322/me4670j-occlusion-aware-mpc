@@ -47,25 +47,34 @@ scenario/method combinations (`static_map` 17.9 s, `crossing` A 18.5 s / B 18.1 
 1.034 m). The figure is `results/fig_3d_scene.png`.
 
 **Prediction under acceleration** (`results/prediction_under_acceleration.md`).
-Method B's 2 s rollout against the truth, four targets on the same lane:
+Method B's 2 s rollout against the truth, four targets on the same lane. These are
+the numbers from the *corrected* study: the first version of this script measured
+its accelerating target after the robot had already docked, so the acceleration
+never happened inside the episode, and the sample split did not separate targets
+the robot could not see. Both were fixed upstream; the figures below are what
+`python -m experiments.prediction_under_acceleration` prints now.
 
 | target | Kalman speed RMSE | const-vel 2 s error | "it stays put" | gain |
 | --- | --- | --- | --- | --- |
-| constant 0.50 m/s | 0.115 m/s | 43.0 cm | 83.9 cm | **x1.95** |
-| accelerating 0.10 -> 0.80 | 0.329 m/s | 50.0 cm | 18.6 cm | **x0.37** |
-| braking 0.85 -> 0.08 | 0.169 m/s | 34.0 cm | 37.4 cm | x1.10 |
-| stopping 2 s per waypoint | 0.150 m/s | 60.1 cm | 57.7 cm | x0.96 |
+| constant 0.50 m/s | 0.097 m/s | 38.70 cm | 82.59 cm | **x2.13** |
+| accelerating 0.10 -> 0.80 | 0.224 m/s | 69.67 cm | 84.36 cm | **x1.21** |
+| braking 0.85 -> 0.08 | 0.158 m/s | 29.29 cm | 29.49 cm | x1.01 |
+| stopping 2 s per waypoint | 0.155 m/s | 63.61 cm | 54.19 cm | x0.85 |
 
-The constant-speed case is the one where prediction pays. On an accelerating
-target the Kalman velocity lags by 0.33 m/s RMS and the rollout ends up **2.7x
-worse than assuming the target does not move**; on braking and stopping targets it
-is no better than that baseline. Closed loop, three encounter phases each:
-method A collides once on the braking target (2/3 dockings), B and C dock every
-time, C paying about 5 s of extra completion time for its margin.
+Restricted to samples where the target is actually visible the gains are x2.50,
+x1.63, x1.42 and x0.75 respectively.
 
-The honest conclusion: the "prediction helps" result is a constant-velocity
-result, and the repository's own scenario model (`speeds`, `accel`, `pause`)
-already contains the cases where it breaks. Fixing it needs an
+So the constant-velocity rollout beats "it stays put" on constant-speed and
+accelerating targets, draws level on a braking target, and **loses when the target
+stops in the robot's path** - where a frozen prediction is the better model. The
+earlier claim that constant velocity collapses on accelerating targets came from
+that broken scenario and does not survive the correction. Closed loop, three
+encounter phases each: method A collides once on the braking target (2/3
+dockings), B and C dock every time.
+
+The honest conclusion: a constant-velocity model is right exactly when the speed
+is roughly constant, which is also when predicting earns the most; the case it
+cannot represent is a target that stops and waits. Fixing that needs an
 acceleration-aware or multiple-model filter, which is not implemented here.
 
 Regenerate both with:

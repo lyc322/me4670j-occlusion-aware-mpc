@@ -160,14 +160,24 @@ class MuJoCoScene:
         return out
 
     # -- rendering --------------------------------------------------------
-    def render(self, pose, width=640, height=400, camera="chase"):
+    def render(self, pose, width=640, height=400, camera="chase",
+               distance=None, elevation=None, azimuth=None):
         try:
             import mujoco
             renderer = mujoco.Renderer(self.model, height=height, width=width)
         except Exception:      # no GL context (headless runner)
             return None
         self.set_robot(pose)
-        renderer.update_scene(self.data, camera=camera)
+        if distance is not None or elevation is not None or azimuth is not None:
+            cam = mujoco.MjvCamera()
+            cam.type = mujoco.mjtCamera.mjCAMERA_FREE
+            cam.lookat[:] = [float(pose[0]), -float(pose[1]), ROBOT_HEIGHT]
+            cam.distance = 4.5 if distance is None else float(distance)
+            cam.elevation = 40.0 if elevation is None else float(elevation)
+            cam.azimuth = 135.0 if azimuth is None else float(azimuth)
+            renderer.update_scene(self.data, camera=cam)
+        else:
+            renderer.update_scene(self.data, camera=camera)
         frame = renderer.render()
         renderer.close()
         return frame
